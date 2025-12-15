@@ -142,7 +142,7 @@ The platform uses **Supabase (PostgreSQL)** with 4 main tables:
 See `supabase/schema.sql` for complete schema.
 
 ## 🔐 Authentication
-   - Go to https://supabase.com/dashboard/project/qftydiivontfmfxwsiym
+   - Go to https://supabase.com/dashboard/project/abc..
    - Navigate to **Authentication** → **Providers** → **Email**
    - Disable "Confirm email" option
    - Click **Save**
@@ -165,7 +165,7 @@ npx hardhat run scripts/deploy.js --network sepolia
 ### Supabase Setup Instructions
 
 1. **Disable Email Confirmation** (for testing):
-   - Go to https://supabase.com/dashboard/project/qftydiivontfmfxwsiym
+   - Go to https://supabase.com/dashboard/project/abc....
    - Navigate to **Authentication** → **Providers** → **Email**
    - Disable "Confirm email" option
    - Click **Save**
