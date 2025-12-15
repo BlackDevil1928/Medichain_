@@ -15,6 +15,11 @@ export async function loadContractAddress(): Promise<string> {
         const response = await fetch('/contract-address.json');
         const data = await response.json();
         contractAddress = data.address;
+
+        if (!contractAddress) {
+            throw new Error('Contract address not found in deployment file');
+        }
+
         return contractAddress;
     } catch (error) {
         console.error('Failed to load contract address:', error);
