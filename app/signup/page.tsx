@@ -177,6 +177,7 @@ export default function SignupPage() {
                                         <option value={USER_ROLES.PHARMACY} className="bg-gray-900">{ROLE_LABELS[USER_ROLES.PHARMACY]} - {ROLE_DESCRIPTIONS[USER_ROLES.PHARMACY]}</option>
                                         <option value={USER_ROLES.HOSPITAL} className="bg-gray-900">{ROLE_LABELS[USER_ROLES.HOSPITAL]} - {ROLE_DESCRIPTIONS[USER_ROLES.HOSPITAL]}</option>
                                         <option value={USER_ROLES.CUSTOMER} className="bg-gray-900">{ROLE_LABELS[USER_ROLES.CUSTOMER]} - {ROLE_DESCRIPTIONS[USER_ROLES.CUSTOMER]}</option>
+                                        <option value={USER_ROLES.ADMIN} className="bg-gray-900 text-red-400 font-semibold">{ROLE_LABELS[USER_ROLES.ADMIN]} - {ROLE_DESCRIPTIONS[USER_ROLES.ADMIN]}</option>
                                     </select>
                                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                         <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

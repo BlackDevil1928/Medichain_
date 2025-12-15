@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { connectWallet, getUserRole } from '@/services/blockchain';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -11,12 +11,16 @@ export function useWallet() {
     const [isConnecting, setIsConnecting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    // Track previous user to detect actual logout
+    const prevUserRef = useRef(user);
+
     // Listen for MetaMask events - FORCE DISCONNECT on any change
     useEffect(() => {
         if (typeof window !== 'undefined' && window.ethereum) {
             // When accounts change in MetaMask, CLEAR wallet state
             // User must explicitly reconnect
             const handleAccountsChanged = () => {
+                console.log('MetaMask account changed - clearing wallet');
                 setAccount(null);
                 setRole(0);
             };
@@ -45,11 +49,20 @@ export function useWallet() {
         }
     }, [account]);
 
-    // Force disconnect wallet when user changes (login/logout)
+    // Force disconnect wallet when user logs out
     useEffect(() => {
-        setAccount(null);
-        setRole(0);
-    }, [user?.id]);
+        const prevUser = prevUserRef.current;
+
+        // Detect logout: previous user existed, now it's null
+        if (prevUser && !user) {
+            console.log('User logged out - clearing wallet');
+            setAccount(null);
+            setRole(0);
+        }
+
+        // Update ref for next comparison
+        prevUserRef.current = user;
+    }, [user]);
 
     const fetchRole = async () => {
         if (!account) return;
@@ -67,9 +80,11 @@ export function useWallet() {
         setError(null);
 
         try {
+            console.log('Connecting wallet...');
             // ALWAYS call eth_requestAccounts to prompt MetaMask
             // This is the ONLY way to connect wallet
             const address = await connectWallet();
+            console.log('Wallet connected:', address);
 
             if (address) {
                 setAccount(address);
@@ -89,6 +104,7 @@ export function useWallet() {
     }, []);
 
     const disconnect = useCallback(() => {
+        console.log('Disconnecting wallet');
         setAccount(null);
         setRole(0);
         setError(null);
