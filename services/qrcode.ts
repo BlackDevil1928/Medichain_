@@ -3,6 +3,22 @@ import { generateNonce } from '@/lib/utils';
 import type { QRCodeData } from '@/types';
 
 /**
+ * Generate simple QR code data without signature
+ * Use this when you don't want to require MetaMask signing
+ */
+export function generateSimpleQRCodeData(batchId: string): QRCodeData {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const nonce = generateNonce();
+
+    return {
+        batchId,
+        timestamp,
+        nonce,
+        signature: '', // Empty signature - no MetaMask signing required
+    };
+}
+
+/**
  * Generate QR code data with cryptographic signature
  * This prevents QR code forgery and reuse
  */

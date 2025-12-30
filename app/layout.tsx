@@ -4,6 +4,7 @@ import './globals.css'
 import './mobile-fixes.css'
 import { Navbar } from '@/components/Navbar'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { WalletProvider } from '@/contexts/WalletContext'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -22,8 +23,10 @@ export default function RootLayout({
         <html lang="en" className="dark">
             <body className={inter.className}>
                 <AuthProvider>
-                    <Navbar />
-                    {children}
+                    <WalletProvider>
+                        <Navbar />
+                        {children}
+                    </WalletProvider>
                 </AuthProvider>
             </body>
         </html>

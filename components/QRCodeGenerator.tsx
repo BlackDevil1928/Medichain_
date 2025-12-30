@@ -2,9 +2,9 @@
 
 import { QRCodeSVG } from 'qrcode.react';
 import { useState, useEffect } from 'react';
-import { getProvider } from '@/services/blockchain';
-import { generateQRCodeData, encodeQRCodeData } from '@/services/qrcode';
-import { Download, Copy, Check } from 'lucide-react';
+import { generateSimpleQRCodeData, encodeQRCodeData } from '@/services/qrcode';
+import { generateQRCodeImage, downloadQRCodeImage, cleanupImageUrl } from '@/services/qrcode-api';
+import { Download, Copy, Check, AlertCircle } from 'lucide-react';
 import { copyToClipboard } from '@/lib/utils';
 
 interface QRCodeGeneratorProps {
@@ -13,28 +13,52 @@ interface QRCodeGeneratorProps {
 
 export function QRCodeGenerator({ batchId }: QRCodeGeneratorProps) {
     const [qrData, setQrData] = useState<string>('');
+    const [qrImageUrl, setQrImageUrl] = useState<string>('');
+    const [useApiImage, setUseApiImage] = useState<boolean>(true);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
+    const [apiWarning, setApiWarning] = useState<string>('');
 
     useEffect(() => {
         generateQR();
+
+        // Cleanup on unmount
+        return () => {
+            if (qrImageUrl) {
+                cleanupImageUrl(qrImageUrl);
+            }
+        };
     }, [batchId]);
 
     const generateQR = async () => {
         setLoading(true);
         setError(null);
+        setApiWarning('');
 
         try {
-            const provider = getProvider();
-            if (!provider) {
-                throw new Error('No Ethereum provider found');
-            }
-
-            const signer = await provider.getSigner();
-            const qrCodeData = await generateQRCodeData(batchId, signer);
+            // Generate QR code data without MetaMask signature
+            const qrCodeData = generateSimpleQRCodeData(batchId);
             const encoded = encodeQRCodeData(qrCodeData);
             setQrData(encoded);
+
+            // Try to generate QR code using API
+            const apiResponse = await generateQRCodeImage({
+                data: encoded,
+                size: 512,
+                format: 'png',
+                errorCorrection: 'H',
+            });
+
+            if (apiResponse.success && apiResponse.imageUrl) {
+                setQrImageUrl(apiResponse.imageUrl);
+                setUseApiImage(true);
+            } else {
+                // Fallback to local generation
+                setUseApiImage(false);
+                setApiWarning(apiResponse.error || 'Using local QR generation');
+                console.log('Falling back to local QR generation:', apiResponse.error);
+            }
         } catch (err: any) {
             setError(err.message || 'Failed to generate QR code');
             console.error('Failed to generate QR code:', err);
@@ -44,23 +68,29 @@ export function QRCodeGenerator({ batchId }: QRCodeGeneratorProps) {
     };
 
     const downloadQR = () => {
-        const canvas = document.getElementById(`qr-${batchId}`) as HTMLCanvasElement;
-        if (!canvas) return;
+        if (useApiImage && qrImageUrl) {
+            // Download API-generated image
+            downloadQRCodeImage(qrImageUrl, `${batchId}-qr.png`);
+        } else {
+            // Download SVG (fallback method)
+            const canvas = document.getElementById(`qr-${batchId}`) as HTMLCanvasElement;
+            if (!canvas) return;
 
-        const svg = canvas.querySelector('svg');
-        if (!svg) return;
+            const svg = canvas.querySelector('svg');
+            if (!svg) return;
 
-        const svgData = new XMLSerializer().serializeToString(svg);
-        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-        const svgUrl = URL.createObjectURL(svgBlob);
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const svgUrl = URL.createObjectURL(svgBlob);
 
-        const downloadLink = document.createElement('a');
-        downloadLink.href = svgUrl;
-        downloadLink.download = `${batchId}-qr.svg`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        URL.revokeObjectURL(svgUrl);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = svgUrl;
+            downloadLink.download = `${batchId}-qr.svg`;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            URL.revokeObjectURL(svgUrl);
+        }
     };
 
     const handleCopy = async () => {
@@ -89,13 +119,30 @@ export function QRCodeGenerator({ batchId }: QRCodeGeneratorProps) {
 
     return (
         <div className="flex flex-col items-center gap-4 p-6 bg-gray-800/50 backdrop-blur-sm rounded-lg shadow-lg border border-gray-700">
+            {apiWarning && (
+                <div className="w-full p-3 bg-yellow-900/30 border border-yellow-500/50 rounded-lg text-yellow-200 text-sm flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span>{apiWarning}</span>
+                </div>
+            )}
+
             <div id={`qr-${batchId}`} className="p-4 bg-white rounded-lg">
-                <QRCodeSVG
-                    value={qrData}
-                    size={256}
-                    level="H"
-                    includeMargin={true}
-                />
+                {useApiImage && qrImageUrl ? (
+                    <img
+                        src={qrImageUrl}
+                        alt="QR Code"
+                        width={256}
+                        height={256}
+                        className="block"
+                    />
+                ) : (
+                    <QRCodeSVG
+                        value={qrData}
+                        size={256}
+                        level="H"
+                        includeMargin={true}
+                    />
+                )}
             </div>
 
             <div className="flex gap-2">
@@ -126,8 +173,8 @@ export function QRCodeGenerator({ batchId }: QRCodeGeneratorProps) {
             </div>
 
             <div className="text-sm text-gray-400 text-center max-w-xs">
-                This QR code contains a cryptographic signature that prevents counterfeiting.
-                Valid for 24 hours from generation.
+                This QR code contains batch information for verification.
+                {useApiImage && <span className="block mt-1 text-green-400">✓ Generated via QRCodeAPI.io</span>}
             </div>
         </div>
     );

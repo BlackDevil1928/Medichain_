@@ -38,17 +38,22 @@ export async function POST(request: NextRequest) {
             metadata_hash,
         });
 
-        // Log analytics event
-        await db.logEvent({
-            event_type: 'BATCH_CREATED',
-            batch_id,
-            manufacturer_address,
-            details: {
-                medicine_name,
-                quantity,
-            },
-            severity: 'INFO',
-        });
+        // Log analytics event (non-blocking - don't fail if this errors)
+        try {
+            await db.logEvent({
+                event_type: 'BATCH_CREATED',
+                batch_id,
+                manufacturer_address,
+                details: {
+                    medicine_name,
+                    quantity,
+                },
+                severity: 'INFO',
+            });
+        } catch (analyticsError: any) {
+            // Log error but don't fail the request
+            console.warn('Failed to log analytics event:', analyticsError.message);
+        }
 
         return NextResponse.json(
             {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useWallet } from '@/hooks/useWallet';
+import { useWallet } from '@/contexts/WalletContext';
 import { useContract } from '@/hooks/useContract';
 import { WalletConnect } from '@/components/WalletConnect';
 import { Shield, ArrowLeft, UserPlus } from 'lucide-react';
@@ -103,7 +103,7 @@ export default function AdminPage() {
                 {!isConnected ? (
                     <div className="max-w-2xl mx-auto bg-gray-800/50 backdrop-blur-sm p-12 rounded-xl shadow-lg border border-gray-700 text-center">
                         <h2 className="text-2xl font-bold mb-4 text-gray-100">Connect Your Wallet</h2>
-                        <p className="text-gray-300 text-lg">Please connect your wallet to access the admin dashboard</p>
+                        <p className="text-gray-300 text-lg mb-6">Please connect your wallet from the navbar to access the admin dashboard</p>
                     </div>
                 ) : (
                     <div className="max-w-4xl mx-auto">

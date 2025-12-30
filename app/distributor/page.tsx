@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useWallet } from '@/hooks/useWallet';
+import { useWallet } from '@/contexts/WalletContext';
 import { useContract } from '@/hooks/useContract';
 import { WalletConnect } from '@/components/WalletConnect';
 import { Shield, ArrowLeft, Send } from 'lucide-react';

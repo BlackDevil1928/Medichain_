@@ -1,6 +1,6 @@
 'use client';
 
-import { useWallet } from '@/hooks/useWallet';
+import { useWallet } from '@/contexts/WalletContext';
 import { getRoleName } from '@/lib/utils';
 import { Wallet, LogOut } from 'lucide-react';
 
