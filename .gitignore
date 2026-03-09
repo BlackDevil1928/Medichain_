@@ -87,6 +87,6 @@ out/
 .next/
 
 # Package manager lock files (optional - uncomment if needed)
-# package-lock.json
+package-lock.json
 # yarn.lock
 # pnpm-lock.yaml

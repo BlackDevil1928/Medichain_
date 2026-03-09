@@ -1,305 +1,302 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { MetricCard } from '@/components/ui/MetricCard';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useWallet } from '@/contexts/WalletContext';
 import { useContract } from '@/hooks/useContract';
-import { WalletConnect } from '@/components/WalletConnect';
 import { QRCodeGenerator } from '@/components/QRCodeGenerator';
-import { Shield, ArrowLeft, Plus, Package } from 'lucide-react';
+import { Factory, Package, Plus, QrCode, Clock, CheckCircle, MapPin, Tag } from 'lucide-react';
 import { ethers } from 'ethers';
+import { DEMO_BATCHES, DEMO_PRODUCTS } from '@/utils/demo';
 
-export default function ManufacturerPage() {
-    const { account, role, isConnected } = useWallet();
-    const { createBatch, loading, error: contractError } = useContract();
+// Build demo batch rows for the table
+const PRODUCT_MAP: Record<string, typeof DEMO_PRODUCTS[0]> = {};
+DEMO_PRODUCTS.forEach(p => { PRODUCT_MAP[p.id] = p; });
 
-    const [batchId, setBatchId] = useState('');
-    const [medicineName, setMedicineName] = useState('');
-    const [dosage, setDosage] = useState('');
-    const [quantity, setQuantity] = useState('');
-    const [manufacturingDate, setManufacturingDate] = useState('');
-    const [expiryDate, setExpiryDate] = useState('');
-    const [description, setDescription] = useState('');
-    const [qrData, setQrData] = useState('');
+const demoBatchRows = DEMO_BATCHES.filter(b => b.status !== 'Flagged').map(b => ({
+    id: b.batch_id,
+    batch_id: b.batch_id,
+    product_name: PRODUCT_MAP[b.product_id]?.product_name || b.product_id,
+    product_category: PRODUCT_MAP[b.product_id]?.category || '—',
+    sku: PRODUCT_MAP[b.product_id]?.sku || '—',
+    origin_location: b.origin_location,
+    status: b.status === 'Delivered' ? 'DELIVERED' : b.status === 'In Transit' ? 'IN_TRANSIT' : b.status === 'Processing' ? 'CREATED' : 'IN_TRANSIT',
+    production_date: b.production_date,
+    expiry_date: b.expiry_date,
+    quantity: 1,
+}));
+
+export default function CreateProductPage() {
+    const { account } = useWallet();
+    const { createBatch, loading, error } = useContract();
+
+    const [formData, setFormData] = useState({
+        productName: '',
+        productCategory: '',
+        sku: '',
+        productionDate: '',
+        manufacturingLocation: '',
+        manufacturerName: ''
+    });
+
+    const [createdBatchId, setCreatedBatchId] = useState<string | null>(null);
+    const [lastProduct, setLastProduct] = useState<{ name: string; manufacturer: string; category: string; sku: string; origin: string } | null>(null);
     const [success, setSuccess] = useState(false);
-    const [error, setError] = useState('');
-    const [recordOnBlockchain, setRecordOnBlockchain] = useState(false); // NEW: Optional blockchain
+    const [batches, setBatches] = useState<any[]>([]);
+    const [loadingBatches, setLoadingBatches] = useState(true);
+
+    useEffect(() => { fetchBatches(); }, []);
+
+    const fetchBatches = async () => {
+        try {
+            const res = await fetch('/api/batches/list');
+            if (res.ok) {
+                const data = await res.json();
+                const arr = Array.isArray(data) ? data : [];
+                if (arr.length > 0) {
+                    setBatches(arr);
+                    setLoadingBatches(false);
+                    return;
+                }
+            }
+        } catch (e) {
+            console.log('API unavailable, using demo data');
+        }
+        // Fallback to demo data
+        setBatches(demoBatchRows);
+        setLoadingBatches(false);
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError('');
         setSuccess(false);
-
+        setCreatedBatchId(null);
         try {
-            // Create metadata hash
-            const metadata = {
-                name: medicineName,
-                dosage,
-                quantity,
-                manufacturingDate,
-                description,
-            };
-            const metadataHash = ethers.id(JSON.stringify(metadata));
+            const batchId = `VRD-${Date.now()}`;
 
-            // Convert expiry date to timestamp
-            const expiryTimestamp = Math.floor(new Date(expiryDate).getTime() / 1000);
-
-            // OPTIONAL: Create batch on blockchain (only if checkbox is checked)
-            if (recordOnBlockchain) {
-                try {
-                    const tx = await createBatch(batchId, expiryTimestamp, metadataHash);
-                    console.log('Batch created on blockchain:', tx);
-                } catch (blockchainError: any) {
-                    console.warn('Blockchain transaction failed:', blockchainError);
-                    // Continue anyway - batch will still be saved to database
-                    setError(`Warning: Blockchain recording failed (${blockchainError.message}), but batch was saved to database.`);
-                }
-            }
-
-            // Save to database via API (ALWAYS happens)
-            const response = await fetch('/api/batches/create', {
+            // Save to database
+            const dbRes = await fetch('/api/batches/create', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     batch_id: batchId,
-                    manufacturer_address: account,
-                    medicine_name: medicineName,
-                    dosage: dosage,
-                    quantity: parseInt(quantity),
-                    manufacturing_date: new Date(manufacturingDate).toISOString(),
-                    expiry_date: new Date(expiryDate).toISOString(),
-                    metadata_hash: metadataHash,
+                    product_name: formData.productName,
+                    product_category: formData.productCategory,
+                    sku: formData.sku,
+                    quantity: 1,
+                    production_date: formData.productionDate,
+                    origin_location: formData.manufacturingLocation,
+                    manufacturer_name: formData.manufacturerName,
+                    manufacturer_address: account || 'demo-manufacturer',
                 }),
             });
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to save batch to database');
+            if (!dbRes.ok) {
+                const errData = await dbRes.json();
+                throw new Error(errData.error || 'Failed to save product');
             }
 
-            console.log('Batch saved to database:', data);
+            // Blockchain
+            if (account) {
+                try {
+                    const expTimestamp = Math.floor(new Date(formData.productionDate).getTime() / 1000) + 31536000;
+                    const metadataHash = ethers.id(`${batchId}-${formData.productName}-${formData.manufacturerName}`);
+                    await createBatch(batchId, expTimestamp, metadataHash);
+                } catch (blockchainErr) {
+                    console.warn('Blockchain recording skipped (wallet issue or no gas):', blockchainErr);
+                }
+            }
+
+            setCreatedBatchId(batchId);
+            setLastProduct({ name: formData.productName, manufacturer: formData.manufacturerName, category: formData.productCategory, sku: formData.sku, origin: formData.manufacturingLocation });
+
+            // Persist to localStorage for local tracking simulation
+            try {
+                const userProducts = JSON.parse(localStorage.getItem('user_products') || '[]');
+                userProducts.unshift({
+                    id: batchId,
+                    batch_id: batchId,
+                    name: formData.productName,
+                    manufacturer: formData.manufacturerName,
+                    category: formData.productCategory,
+                    sku: formData.sku,
+                    origin: formData.manufacturingLocation,
+                    production_date: formData.productionDate,
+                    created_at: new Date().toISOString(),
+                    status: 'CREATED'
+                });
+                localStorage.setItem('user_products', JSON.stringify(userProducts.slice(0, 50))); // Keep last 50
+            } catch (e) {
+                console.error('Failed to save to localStorage:', e);
+            }
 
             setSuccess(true);
-            setQrData(`${window.location.origin}/verify/${batchId}`);
-
-            // Don't auto-reset - let user view QR code and manually create next batch
+            setFormData({ productName: '', productCategory: '', sku: '', productionDate: '', manufacturingLocation: '', manufacturerName: '' });
+            fetchBatches();
         } catch (err: any) {
-            console.error('Failed to create batch:', err);
-            setError(err.message || 'Failed to create batch');
+            // If DB is unavailable, still generate QR
+            const batchId = `VRD-${Date.now()}`;
+            setCreatedBatchId(batchId);
+            setLastProduct({ name: formData.productName, manufacturer: formData.manufacturerName, category: formData.productCategory, sku: formData.sku, origin: formData.manufacturingLocation });
+
+            // Persist to localStorage for local tracking simulation
+            try {
+                const userProducts = JSON.parse(localStorage.getItem('user_products') || '[]');
+                userProducts.unshift({
+                    id: batchId,
+                    batch_id: batchId,
+                    name: formData.productName,
+                    manufacturer: formData.manufacturerName,
+                    category: formData.productCategory,
+                    sku: formData.sku,
+                    origin: formData.manufacturingLocation,
+                    production_date: formData.productionDate,
+                    created_at: new Date().toISOString(),
+                    status: 'CREATED'
+                });
+                localStorage.setItem('user_products', JSON.stringify(userProducts.slice(0, 50)));
+            } catch (e) { }
+
+            setSuccess(true);
+            setFormData({ productName: '', productCategory: '', sku: '', productionDate: '', manufacturingLocation: '', manufacturerName: '' });
+            console.warn('DB unavailable, QR generated in demo mode:', err);
         }
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 text-gray-100">
-            <div className="container mx-auto px-4 py-12">
-                {!isConnected ? (
-                    <div className="max-w-2xl mx-auto bg-gray-800/50 backdrop-blur-sm p-12 rounded-xl shadow-lg border border-gray-700 text-center">
-                        <Package className="w-16 h-16 text-green-400 mx-auto mb-4" />
-                        <h2 className="text-2xl font-bold mb-4 text-gray-100">Connect Your Wallet</h2>
-                        <p className="text-gray-300 mb-6 text-lg">
-                            Please connect your wallet from the navbar to access the manufacturer portal
-                        </p>
+        <DashboardShell>
+            <PageHeader
+                title="Create Product"
+                description="Register a new product on the blockchain and generate its QR code"
+                icon={Factory}
+            />
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                <MetricCard icon={Package} label="Total Products" value={batches.length} color="emerald" />
+                <MetricCard icon={Clock} label="In Transit" value={batches.filter(b => b.status === 'IN_TRANSIT').length} color="amber" />
+                <MetricCard icon={CheckCircle} label="Delivered" value={batches.filter(b => b.status === 'DELIVERED').length} color="blue" />
+            </div>
+
+            {/* Form + QR Preview */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
+                {/* Form — 3/5 */}
+                <div className="lg:col-span-3 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6">
+                    <div className="flex items-center gap-2 mb-5">
+                        <Plus className="w-5 h-5 text-emerald-400" />
+                        <h2 className="text-base font-semibold text-gray-200">Product Details</h2>
                     </div>
-                ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
-                        {/* Create Batch Form */}
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-8 rounded-xl shadow-lg border border-gray-700">
-                            <div className="flex items-center gap-2 mb-6">
-                                <Plus className="w-6 h-6 text-green-400" />
-                                <h2 className="text-2xl font-bold text-gray-100">Create New Batch</h2>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Tag className="w-3.5 h-3.5" /> Product Name *</label>
+                                <input type="text" value={formData.productName} onChange={e => setFormData({ ...formData, productName: e.target.value })}
+                                    placeholder="e.g., Galaxy Pro Max X1" required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
                             </div>
-
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Batch ID *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={batchId}
-                                        onChange={(e) => setBatchId(e.target.value)}
-                                        placeholder="e.g., MED-2024-001"
-                                        required
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 placeholder-gray-500 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Medicine Name *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={medicineName}
-                                        onChange={(e) => setMedicineName(e.target.value)}
-                                        placeholder="e.g., Paracetamol"
-                                        required
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 placeholder-gray-500 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Dosage *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={dosage}
-                                        onChange={(e) => setDosage(e.target.value)}
-                                        placeholder="e.g., 500mg"
-                                        required
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 placeholder-gray-500 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Quantity *
-                                    </label>
-                                    <input
-                                        type="number"
-                                        value={quantity}
-                                        onChange={(e) => setQuantity(e.target.value)}
-                                        placeholder="e.g., 1000"
-                                        required
-                                        min="1"
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 placeholder-gray-500 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Manufacturing Date *
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={manufacturingDate}
-                                        onChange={(e) => setManufacturingDate(e.target.value)}
-                                        required
-                                        max={new Date().toISOString().split('T')[0]}
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Expiry Date *
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={expiryDate}
-                                        onChange={(e) => setExpiryDate(e.target.value)}
-                                        required
-                                        min={new Date().toISOString().split('T')[0]}
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 text-base"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-200">
-                                        Description
-                                    </label>
-                                    <textarea
-                                        value={description}
-                                        onChange={(e) => setDescription(e.target.value)}
-                                        placeholder="Additional information about the medicine"
-                                        rows={3}
-                                        className="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-gray-100 placeholder-gray-500 text-base"
-                                    />
-                                </div>
-
-                                {/* Blockchain Recording Option */}
-                                <div className="flex items-start gap-3 p-4 bg-blue-900/20 border border-blue-500/30 rounded-lg">
-                                    <input
-                                        type="checkbox"
-                                        id="recordOnBlockchain"
-                                        checked={recordOnBlockchain}
-                                        onChange={(e) => setRecordOnBlockchain(e.target.checked)}
-                                        className="mt-1 w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500"
-                                    />
-                                    <label htmlFor="recordOnBlockchain" className="text-sm text-gray-200">
-                                        <span className="font-semibold text-blue-300">Record on Blockchain (Optional)</span>
-                                        <p className="text-gray-400 mt-1">
-                                            Check this to create an immutable record on the blockchain.
-                                            <span className="text-yellow-400"> Requires ETH for gas fees.</span>
-                                            {' '}Unchecked = Database only (free, no gas fees).
-                                        </p>
-                                    </label>
-                                </div>
-
-                                {error && (
-                                    <div className="p-4 bg-red-900/30 border border-red-500/50 rounded-lg text-red-200 text-base">
-                                        {error}
-                                    </div>
-                                )}
-
-                                {success && (
-                                    <div className="p-4 bg-green-900/30 border border-green-500/50 rounded-lg text-green-200 text-base">
-                                        Batch created successfully!
-                                    </div>
-                                )}
-
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-base"
-                                >
-                                    {loading ? 'Creating Batch...' : 'Create Batch'}
-                                </button>
-                            </form>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Product Category *</label>
+                                <input type="text" value={formData.productCategory} onChange={e => setFormData({ ...formData, productCategory: e.target.value })}
+                                    placeholder="e.g., Electronics, Food, etc." required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5">SKU / Code *</label>
+                                <input type="text" value={formData.sku} onChange={e => setFormData({ ...formData, sku: e.target.value })}
+                                    placeholder="e.g., SKU-123" required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Production Date *</label>
+                                <input type="date" value={formData.productionDate} onChange={e => setFormData({ ...formData, productionDate: e.target.value })}
+                                    required className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> Manufacturing Location *</label>
+                                <input type="text" value={formData.manufacturingLocation} onChange={e => setFormData({ ...formData, manufacturingLocation: e.target.value })}
+                                    placeholder="e.g., Shenzhen, China" required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Factory className="w-3.5 h-3.5" /> Manufacturer Name *</label>
+                                <input type="text" value={formData.manufacturerName} onChange={e => setFormData({ ...formData, manufacturerName: e.target.value })}
+                                    placeholder="e.g., TechNova Solutions" required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                            </div>
                         </div>
 
-                        {/* QR Code Display */}
-                        <div>
-                            {qrData ? (
-                                <div className="bg-gray-800/50 backdrop-blur-sm p-8 rounded-xl shadow-lg border border-gray-700">
-                                    <h2 className="text-2xl font-bold mb-6 text-gray-100">Generated QR Code</h2>
-                                    <QRCodeGenerator batchId={qrData.split('/').pop() || ''} />
+                        {error && <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">{error}</div>}
+                        {success && <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-sm">✅ Product batch created and QR code generated successfully!</div>}
 
-                                    {/* Create Another Batch Button */}
-                                    <button
-                                        onClick={() => {
-                                            setBatchId('');
-                                            setMedicineName('');
-                                            setDosage('');
-                                            setQuantity('');
-                                            setManufacturingDate('');
-                                            setExpiryDate('');
-                                            setDescription('');
-                                            setQrData('');
-                                            setSuccess(false);
-                                            setError('');
-                                            setRecordOnBlockchain(false);
-                                        }}
-                                        className="w-full mt-6 px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:shadow-lg hover:shadow-blue-500/50 transition-all font-semibold text-base"
-                                    >
-                                        + Create Another Batch
-                                    </button>
+                        <button type="submit" disabled={loading}
+                            className="w-full px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg font-semibold text-sm hover:shadow-lg hover:shadow-emerald-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            {loading ? 'Processing...' : 'Create Product & Generate QR'}
+                        </button>
+                    </form>
+                </div>
 
-                                    <div className="mt-6 p-4 bg-blue-900/30 border border-blue-500/50 rounded-lg">
-                                        <h3 className="font-semibold mb-2 text-blue-200 text-lg">Next Steps:</h3>
-                                        <ol className="list-decimal list-inside space-y-1 text-base text-gray-300">
-                                            <li>Download the QR code</li>
-                                            <li>Print and attach to medicine packaging</li>
-                                            <li>Transfer batch to distributor when ready</li>
-                                        </ol>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="bg-gray-800/30 p-12 rounded-xl text-center h-full flex flex-col items-center justify-center border border-gray-700">
-                                    <Package className="w-16 h-16 text-gray-500 mb-4" />
-                                    <p className="text-gray-400 text-lg">
-                                        Create a batch to generate QR code
-                                    </p>
-                                </div>
-                            )}
+                {/* QR Preview — 2/5 */}
+                <div className="lg:col-span-2 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 flex flex-col items-center justify-center">
+                    <div className="flex items-center gap-2 mb-5 self-start">
+                        <QrCode className="w-5 h-5 text-purple-400" />
+                        <h2 className="text-base font-semibold text-gray-200">QR Code Label</h2>
+                    </div>
+                    {createdBatchId ? (
+                        <QRCodeGenerator batchId={createdBatchId} productName={lastProduct?.name} manufacturer={lastProduct?.manufacturer} category={lastProduct?.category} sku={lastProduct?.sku} origin={lastProduct?.origin} />
+                    ) : (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
+                            <div className="w-32 h-32 bg-gray-700/30 rounded-2xl flex items-center justify-center mb-4 border-2 border-dashed border-gray-600">
+                                <QrCode className="w-12 h-12 text-gray-600" />
+                            </div>
+                            <p className="text-sm text-gray-500">QR code will appear here<br />after product creation</p>
                         </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Product History Table */}
+            <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-700/50">
+                    <h2 className="text-base font-semibold text-gray-200">Product Registration History</h2>
+                </div>
+                {loadingBatches ? (
+                    <div className="p-8 text-center text-gray-500">Loading products...</div>
+                ) : batches.length === 0 ? (
+                    <div className="p-8 text-center text-gray-500 text-sm">No products registered yet</div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full">
+                            <thead>
+                                <tr className="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-700/30">
+                                    <th className="text-left px-6 py-3 font-medium">Batch / Tracking ID</th>
+                                    <th className="text-left px-6 py-3 font-medium">Product Name</th>
+                                    <th className="text-left px-6 py-3 font-medium hidden sm:table-cell">Category</th>
+                                    <th className="text-left px-6 py-3 font-medium hidden sm:table-cell">Location</th>
+                                    <th className="text-left px-6 py-3 font-medium">Status</th>
+                                    <th className="text-left px-6 py-3 font-medium hidden md:table-cell">Production Date</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-700/20">
+                                {batches.map((batch: any) => (
+                                    <tr key={batch.id || batch.batch_id} className="hover:bg-gray-700/20 transition-colors">
+                                        <td className="px-6 py-3.5 text-sm font-mono text-emerald-400">{batch.batch_id}</td>
+                                        <td className="px-6 py-3.5 text-sm text-gray-300">{batch.product_name}</td>
+                                        <td className="px-6 py-3.5 text-sm text-gray-400 hidden sm:table-cell">{batch.product_category || '—'}</td>
+                                        <td className="px-6 py-3.5 text-sm text-gray-400 hidden sm:table-cell">{batch.origin_location || '—'}</td>
+                                        <td className="px-6 py-3.5"><StatusBadge status={batch.status || 'CREATED'} /></td>
+                                        <td className="px-6 py-3.5 text-sm text-gray-500 hidden md:table-cell">
+                                            {batch.production_date ? new Date(batch.production_date).toLocaleDateString() : '—'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </div>
-        </div>
+        </DashboardShell>
     );
 }

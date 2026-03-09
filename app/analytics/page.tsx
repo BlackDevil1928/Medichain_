@@ -1,197 +1,242 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, AlertTriangle, Shield, Package } from 'lucide-react';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { MetricCard } from '@/components/ui/MetricCard';
+import {
+    BarChart3, Package, Shield, AlertTriangle, TrendingUp, Activity,
+    Clock, AlertCircle, ShieldAlert, Zap
+} from 'lucide-react';
+import {
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
+    BarChart, Bar, Legend, PieChart, Pie, Cell, LineChart, Line
+} from 'recharts';
+import {
+    DEMO_KPI_METRICS,
+    ANALYTICS_TRANSFER_VOLUME,
+    ANALYTICS_VERIFICATION_ACTIVITY,
+    ANALYTICS_INVENTORY_BY_CATEGORY,
+    ANALYTICS_MONTHLY_TRANSFERS,
+} from '@/utils/demo';
 
-interface AnalyticsData {
-    totalBatches: number;
-    flaggedBatches: number;
-    lowTrustBatches: number;
-    counterfeitAttempts: number;
-    eventCounts: Record<string, number>;
-    manufacturerRankings: Array<{
-        address: string;
-        totalBatches: number;
-        avgTrustScore: number;
-        flaggedCount: number;
-    }>;
-    recentEvents: Array<{
-        event_type: string;
-        batch_id?: string;
-        timestamp: string;
-        severity: string;
-    }>;
-}
+// 1. Product Transfer Volume data (from demo data — stable, no randomness)
+const transferVolumeData = ANALYTICS_MONTHLY_TRANSFERS.map(d => ({
+    name: d.month.split(' ')[0], // "Oct 2025" -> "Oct"
+    volume: d.completed,
+    projected: d.transfers,
+}));
 
-export default function AnalyticsPage() {
-    const [data, setData] = useState<AnalyticsData | null>(null);
+// 2. Verification Activity data (from demo data — last 7 days)
+const verificationActivityData = ANALYTICS_VERIFICATION_ACTIVITY.slice(-7).map(d => ({
+    name: new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' }),
+    genuine: d.valid,
+    suspicious: d.suspicious,
+    counterfeit: Math.max(1, Math.floor(d.suspicious * 0.3)),
+}));
+
+// 3. Inventory Distribution data
+const inventoryData = ANALYTICS_INVENTORY_BY_CATEGORY.map((d, i) => ({
+    name: d.category,
+    value: d.units,
+    color: ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444'][i],
+}));
+
+// 4. Counterfeit Alerts data (from monthly transfers — derived)
+const counterfeitAlertsData = ANALYTICS_MONTHLY_TRANSFERS.map(d => ({
+    name: d.month.split(' ')[0],
+    alerts: d.failed * 8 + Math.floor(d.failed * 1.5),
+    resolved: d.failed * 6 + Math.floor(d.failed * 0.8),
+}));
+
+// 5. Supply Chain Delays data
+const delayData = [
+    { name: 'Customs', delayDays: 45, color: '#ef4444' },
+    { name: 'Logistics', delayDays: 30, color: '#f59e0b' },
+    { name: 'Weather', delayDays: 15, color: '#3b82f6' },
+    { name: 'Mfg Bottleneck', delayDays: 25, color: '#8b5cf6' },
+];
+
+export default function AnalyticsDashboard() {
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     useEffect(() => {
-        fetchAnalytics();
+        const timer = setTimeout(() => {
+            setLoading(false);
+        }, 800);
+        return () => clearTimeout(timer);
     }, []);
 
-    const fetchAnalytics = async () => {
-        try {
-            const response = await fetch('/api/analytics/counterfeit');
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || 'Failed to fetch analytics');
-            }
-
-            setData(result.analytics);
-        } catch (err: any) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
+    const CustomTooltip = ({ active, payload, label }: any) => {
+        if (active && payload && payload.length) {
+            return (
+                <div className="bg-gray-900 border border-gray-700/50 p-3 rounded-lg shadow-xl backdrop-blur-sm">
+                    <p className="text-gray-200 font-semibold mb-2">{label}</p>
+                    {payload.map((entry: any, index: number) => (
+                        <p key={index} className="text-sm flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }}></span>
+                            <span className="text-gray-400 capitalize">{entry.name}:</span>
+                            <span className="text-gray-100 font-mono">{entry.value?.toLocaleString()}</span>
+                        </p>
+                    ))}
+                </div>
+            );
         }
+        return null;
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-950 text-gray-100 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-green-500 mx-auto mb-4"></div>
-                    <p className="text-gray-400 text-lg">Loading analytics...</p>
-                </div>
-            </div>
-        );
-    }
-
-    if (error || !data) {
-        return (
-            <div className="min-h-screen bg-gray-950 text-gray-100">
-                <div className="container mx-auto px-4 py-12">
-                    <div className="max-w-2xl mx-auto bg-red-900/30 border-2 border-red-500/50 p-12 rounded-xl text-center">
-                        <AlertTriangle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-                        <h2 className="text-2xl font-bold mb-4 text-red-200">Error Loading Analytics</h2>
-                        <p className="text-red-300 text-lg">{error}</p>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    const genuinePercentage = data.totalBatches > 0
-        ? Math.round(((data.totalBatches - data.flaggedBatches) / data.totalBatches) * 100)
-        : 0;
-
     return (
-        <div className="min-h-screen bg-gray-950 text-gray-100">
-            <div className="container mx-auto px-4 py-12">
-                <div className="max-w-7xl mx-auto">
-                    <h1 className="text-4xl font-bold mb-8 text-gray-100">Analytics Dashboard</h1>
+        <DashboardShell>
+            <PageHeader
+                title="Supply Chain Analytics"
+                description="Comprehensive macro-level overview of global product movement, verification integrity, and potential network friction."
+                icon={BarChart3}
+            />
 
-                    {/* Key Metrics */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-2">
-                                <Package className="w-8 h-8 text-blue-400" />
-                                <span className="text-3xl font-bold text-gray-100">{data.totalBatches}</span>
-                            </div>
-                            <p className="text-gray-400">Total Batches</p>
-                        </div>
+            {/* Top KPI Metrics Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <MetricCard icon={Activity} label="Total Transfer Volume" value={DEMO_KPI_METRICS.totalTransfers.toLocaleString() + '+'} color="emerald" />
+                <MetricCard icon={ShieldAlert} label="Global Counterfeit Scans" value={DEMO_KPI_METRICS.counterfeitAlerts.toString()} color="red" />
+                <MetricCard icon={Package} label="Active Inventory" value={DEMO_KPI_METRICS.inventoryBatches.toLocaleString()} color="blue" />
+                <MetricCard icon={Clock} label="Avg Transit Delay" value="2.4 Days" color="amber" />
+            </div>
 
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-2">
-                                <Shield className="w-8 h-8 text-green-400" />
-                                <span className="text-3xl font-bold text-green-400">{genuinePercentage}%</span>
-                            </div>
-                            <p className="text-gray-400">Genuine Rate</p>
-                        </div>
-
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-2">
-                                <AlertTriangle className="w-8 h-8 text-yellow-400" />
-                                <span className="text-3xl font-bold text-yellow-400">{data.flaggedBatches}</span>
-                            </div>
-                            <p className="text-gray-400">Flagged Batches</p>
-                        </div>
-
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-2">
-                                <TrendingUp className="w-8 h-8 text-red-400" />
-                                <span className="text-3xl font-bold text-red-400">{data.counterfeitAttempts}</span>
-                            </div>
-                            <p className="text-gray-400">Counterfeit Attempts</p>
-                        </div>
-                    </div>
-
-                    {/* Event Breakdown */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <h2 className="text-2xl font-bold mb-4 text-gray-100 flex items-center gap-2">
-                                <BarChart3 className="w-6 h-6 text-purple-400" />
-                                Event Breakdown
-                            </h2>
-                            <div className="space-y-3">
-                                {Object.entries(data.eventCounts).map(([event, count]) => (
-                                    <div key={event} className="flex items-center justify-between p-3 bg-gray-900/50 rounded-lg">
-                                        <span className="text-gray-300 capitalize">{event.replace(/_/g, ' ').toLowerCase()}</span>
-                                        <span className="font-bold text-gray-100">{count}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Manufacturer Rankings */}
-                        <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                            <h2 className="text-2xl font-bold mb-4 text-gray-100">Manufacturer Trust Rankings</h2>
-                            <div className="space-y-3">
-                                {data.manufacturerRankings.slice(0, 5).map((manufacturer, index) => (
-                                    <div key={manufacturer.address} className="p-3 bg-gray-900/50 rounded-lg">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="text-gray-400 text-sm">#{index + 1}</span>
-                                            <span className={`font-bold ${manufacturer.avgTrustScore >= 80 ? 'text-green-400' :
-                                                    manufacturer.avgTrustScore >= 50 ? 'text-yellow-400' : 'text-red-400'
-                                                }`}>
-                                                {manufacturer.avgTrustScore}/100
-                                            </span>
-                                        </div>
-                                        <p className="text-gray-300 font-mono text-xs truncate">{manufacturer.address}</p>
-                                        <div className="flex gap-4 mt-2 text-sm">
-                                            <span className="text-gray-500">Batches: {manufacturer.totalBatches}</span>
-                                            <span className="text-gray-500">Flagged: {manufacturer.flaggedCount}</span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Recent Events */}
-                    <div className="bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl border border-gray-700">
-                        <h2 className="text-2xl font-bold mb-4 text-gray-100">Recent Security Events</h2>
-                        <div className="space-y-2">
-                            {data.recentEvents.map((event, index) => (
-                                <div
-                                    key={index}
-                                    className={`p-4 rounded-lg border-l-4 ${event.severity === 'ERROR' ? 'bg-red-900/20 border-red-500' :
-                                            event.severity === 'WARNING' ? 'bg-yellow-900/20 border-yellow-500' :
-                                                'bg-blue-900/20 border-blue-500'
-                                        }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <p className="font-semibold text-gray-100 capitalize">
-                                                {event.event_type.replace(/_/g, ' ').toLowerCase()}
-                                            </p>
-                                            {event.batch_id && (
-                                                <p className="text-sm text-gray-400 font-mono">{event.batch_id}</p>
-                                            )}
-                                        </div>
-                                        <span className="text-sm text-gray-500">
-                                            {new Date(event.timestamp).toLocaleString()}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+            {loading ? (
+                <div className="flex items-center justify-center py-20 min-h-[400px]">
+                    <div className="flex flex-col items-center">
+                        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent mb-4"></div>
+                        <p className="text-emerald-500 font-medium">Aggregating Analytics Data...</p>
                     </div>
                 </div>
-            </div>
-        </div>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-in fade-in zoom-in-95 duration-500">
+
+                    {/* 1. Product Transfer Volume (Area Chart) */}
+                    <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 shadow-lg">
+                        <div className="flex items-center gap-2 mb-6">
+                            <TrendingUp className="w-5 h-5 text-emerald-400" />
+                            <h2 className="text-base font-semibold text-gray-200">Product Transfer Volume</h2>
+                        </div>
+                        <div className="h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={transferVolumeData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <defs>
+                                        <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
+                                    <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <RechartsTooltip content={<CustomTooltip />} />
+                                    <Area type="monotone" dataKey="volume" name="Actual Volume" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVolume)" />
+                                    <Area type="monotone" dataKey="projected" name="Projected" stroke="#34d399" strokeWidth={2} strokeDasharray="5 5" fill="none" />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* 2. Verification Activity (Stacked Bar Chart) */}
+                    <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 shadow-lg">
+                        <div className="flex items-center gap-2 mb-6">
+                            <Shield className="w-5 h-5 text-blue-400" />
+                            <h2 className="text-base font-semibold text-gray-200">Verification Activity (Last 7 Days)</h2>
+                        </div>
+                        <div className="h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={verificationActivityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
+                                    <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: '#374151', opacity: 0.4 }} />
+                                    <Legend wrapperStyle={{ paddingTop: '20px', fontSize: '12px' }} />
+                                    <Bar dataKey="genuine" name="Genuine" stackId="a" fill="#3b82f6" radius={[0, 0, 4, 4]} />
+                                    <Bar dataKey="suspicious" name="Suspicious" stackId="a" fill="#f59e0b" />
+                                    <Bar dataKey="counterfeit" name="Counterfeit" stackId="a" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* 3. Inventory Distribution (Donut Pie Chart) */}
+                    <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 shadow-lg">
+                        <div className="flex items-center gap-2 mb-6">
+                            <Package className="w-5 h-5 text-purple-400" />
+                            <h2 className="text-base font-semibold text-gray-200">Inventory Distribution</h2>
+                        </div>
+                        <div className="h-[300px] flex items-center">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={inventoryData}
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={80}
+                                        outerRadius={110}
+                                        paddingAngle={5}
+                                        dataKey="value"
+                                        stroke="none"
+                                    >
+                                        {inventoryData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                    <RechartsTooltip content={<CustomTooltip />} />
+                                    <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: '12px', color: '#9ca3af' }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* 4. Counterfeit Alerts (Line Chart) */}
+                    <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 shadow-lg">
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-2">
+                                <AlertTriangle className="w-5 h-5 text-red-400" />
+                                <h2 className="text-base font-semibold text-gray-200">Counterfeit Alerts Trend</h2>
+                            </div>
+                        </div>
+                        <div className="h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={counterfeitAlertsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                                    <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <RechartsTooltip content={<CustomTooltip />} />
+                                    <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '12px' }} />
+                                    <Line type="monotone" dataKey="alerts" name="Total Alerts" stroke="#ef4444" strokeWidth={3} dot={{ r: 4, fill: '#ef4444', strokeWidth: 0 }} activeDot={{ r: 6 }} />
+                                    <Line type="monotone" dataKey="resolved" name="Resolved/Caught" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }} activeDot={{ r: 6 }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* 5. Supply Chain Delays (Horizontal Bar Chart) */}
+                    <div className="lg:col-span-2 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 shadow-lg">
+                        <div className="flex items-center gap-2 mb-6">
+                            <Clock className="w-5 h-5 text-amber-400" />
+                            <h2 className="text-base font-semibold text-gray-200">Supply Chain Delays (Aggregate Days)</h2>
+                        </div>
+                        <div className="h-[250px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={delayData} layout="vertical" margin={{ top: 10, right: 30, left: 40, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" horizontal={false} />
+                                    <XAxis type="number" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis type="category" dataKey="name" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
+                                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: '#374151', opacity: 0.3 }} />
+                                    <Bar dataKey="delayDays" name="Cumulative Delay (Days)" radius={[0, 4, 4, 0]} barSize={30}>
+                                        {delayData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.color} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                </div>
+            )}
+        </DashboardShell>
     );
 }

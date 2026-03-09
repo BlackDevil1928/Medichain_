@@ -1,217 +1,205 @@
-// Demo data generator for MediChain platform
+// Demo data generator for Veridion platform
 import { db } from '@/lib/database';
+
+export const DEMO_PRODUCTS = [
+    {
+        company_id: 'c2000000-0000-0000-0000-000000000000',
+        product_name: 'Galaxy Pro Max X1',
+        product_category: 'Electronics',
+        description: 'Flagship smartphone with 6.8" AMOLED display',
+        sku: 'SKU-GP-X1-256',
+    },
+    {
+        company_id: 'c2000000-0000-0000-0000-000000000000',
+        product_name: 'Organic Darjeeling Tea',
+        product_category: 'Food',
+        description: 'Premium first flush Darjeeling tea leaves, 500g pack',
+        sku: 'SKU-ODT-500',
+    }
+];
 
 export const DEMO_BATCHES = [
     {
-        batch_id: 'DEMO-GENUINE-001',
-        manufacturer_address: '0x1234567890123456789012345678901234567890',
-        medicine_name: 'Paracetamol 500mg',
-        dosage: '500mg',
-        quantity: 1000,
-        manufacturing_date: new Date('2024-01-15').toISOString(),
-        expiry_date: new Date('2026-01-15').toISOString(),
+        batch_id: 'VRD-ELEC-001',
+        manufacturer_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        quantity: 5000,
+        production_date: new Date('2024-11-01').toISOString(),
+        expiry_date: new Date('2027-11-01').toISOString(),
+        origin_location: 'Shenzhen, China',
         status: 'DELIVERED' as const,
-        trust_score: 95,
-        metadata_hash: '0xgenuine001',
+        trust_score: 98,
+        sku: 'SKU-GP-X1-256', // Helper field to find product id
     },
     {
-        batch_id: 'DEMO-SUSPICIOUS-001',
-        manufacturer_address: '0x2345678901234567890123456789012345678901',
-        medicine_name: 'Amoxicillin 250mg',
-        dosage: '250mg',
-        quantity: 500,
-        manufacturing_date: new Date('2024-02-01').toISOString(),
-        expiry_date: new Date('2025-02-01').toISOString(),
-        status: 'FLAGGED' as const,
-        trust_score: 55,
-        metadata_hash: '0xsuspicious001',
-    },
-    {
-        batch_id: 'DEMO-COUNTERFEIT-001',
-        manufacturer_address: '0x3456789012345678901234567890123456789012',
-        medicine_name: 'Ibuprofen 400mg',
-        dosage: '400mg',
-        quantity: 750,
-        manufacturing_date: new Date('2024-03-10').toISOString(),
-        expiry_date: new Date('2023-12-31').toISOString(), // Expired
-        status: 'FLAGGED' as const,
-        trust_score: 25,
-        metadata_hash: '0xcounterfeit001',
-    },
-    {
-        batch_id: 'DEMO-MISSING-LINK-001',
-        manufacturer_address: '0x4567890123456789012345678901234567890123',
-        medicine_name: 'Aspirin 100mg',
-        dosage: '100mg',
-        quantity: 2000,
-        manufacturing_date: new Date('2024-04-05').toISOString(),
-        expiry_date: new Date('2026-04-05').toISOString(),
+        batch_id: 'VRD-FOOD-001',
+        manufacturer_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        quantity: 10000,
+        production_date: new Date('2024-08-01').toISOString(),
+        expiry_date: new Date('2025-08-01').toISOString(),
+        origin_location: 'Darjeeling, India',
         status: 'IN_TRANSIT' as const,
-        trust_score: 65,
-        metadata_hash: '0xmissinglink001',
+        trust_score: 88,
+        sku: 'SKU-ODT-500',
     },
+    {
+        batch_id: 'VRD-FOOD-002-COUNTERFEIT',
+        manufacturer_address: '0xFAKE_MANUFACTURER',
+        quantity: 5000,
+        production_date: new Date('2024-08-01').toISOString(),
+        expiry_date: new Date('2025-08-01').toISOString(),
+        origin_location: 'Unknown Location',
+        status: 'FLAGGED' as const,
+        trust_score: 23,
+        sku: 'SKU-ODT-500',
+    }
 ];
 
-export const DEMO_TRANSFERS = [
-    // Genuine batch - complete supply chain
+export const DEMO_EVENTS = [
+    // Electronics Flow
     {
-        batch_id: 'DEMO-GENUINE-001',
-        from_address: '0x1234567890123456789012345678901234567890',
-        to_address: '0xABCDEF1234567890123456789012345678901234',
-        from_role: 'Manufacturer',
-        to_role: 'Distributor',
-        location: 'Mumbai Warehouse',
+        batch_id: 'VRD-ELEC-001',
+        event_type: 'CREATED' as const,
+        actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        actor_name: 'TechNova Solutions',
+        stage: 'PRODUCER',
+        location: 'Shenzhen, China',
+        is_anomaly: false,
+        metadata: { qa_passed: true },
     },
     {
-        batch_id: 'DEMO-GENUINE-001',
-        from_address: '0xABCDEF1234567890123456789012345678901234',
-        to_address: '0xFEDCBA0987654321098765432109876543210987',
-        from_role: 'Distributor',
-        to_role: 'Pharmacy',
-        location: 'Delhi Pharmacy',
-    },
-    // Missing link batch - skips distributor
-    {
-        batch_id: 'DEMO-MISSING-LINK-001',
-        from_address: '0x4567890123456789012345678901234567890123',
-        to_address: '0xFEDCBA0987654321098765432109876543210987',
-        from_role: 'Manufacturer',
-        to_role: 'Pharmacy', // Direct to pharmacy - SUSPICIOUS!
-        location: 'Bangalore Pharmacy',
-    },
-];
-
-export const DEMO_SCANS = [
-    // Genuine batch - normal scans
-    {
-        batch_id: 'DEMO-GENUINE-001',
-        scanner_address: '0xUSER123',
-        geo_hash: 'tdr1y',
-        is_valid: true,
-        scan_location: 'Mumbai, India',
-    },
-    // Suspicious batch - duplicate scans
-    {
-        batch_id: 'DEMO-SUSPICIOUS-001',
-        scanner_address: '0xUSER456',
-        geo_hash: 'tdr2x',
-        is_valid: true,
-        scan_location: 'Delhi, India',
+        batch_id: 'VRD-ELEC-001',
+        event_type: 'TRANSFERRED' as const,
+        actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        actor_name: 'TechNova Solutions',
+        stage: 'LOGISTICS',
+        location: 'Shenzhen Port',
+        is_anomaly: false,
+        metadata: { container: 'C-1002', destination: 'Mumbai' },
     },
     {
-        batch_id: 'DEMO-SUSPICIOUS-001',
-        scanner_address: '0xUSER789',
-        geo_hash: 'tdr2x', // Same location - duplicate!
-        is_valid: false,
-        scan_location: 'Delhi, India',
+        batch_id: 'VRD-ELEC-001',
+        event_type: 'RECEIVED' as const,
+        actor_address: '0x1111AAAA2222BBBB3333CCCC4444DDDD5555EEEE',
+        actor_name: 'SwiftMove Logistics',
+        stage: 'LOGISTICS',
+        location: 'Mumbai Port',
+        is_anomaly: false,
+        metadata: { condition: 'Good' },
     },
     {
-        batch_id: 'DEMO-SUSPICIOUS-001',
-        scanner_address: '0xUSERABC',
-        geo_hash: 'tdr2x', // Same location again!
-        is_valid: false,
-        scan_location: 'Delhi, India',
-    },
-];
-
-export const DEMO_ANALYTICS = [
-    {
-        event_type: 'COUNTERFEIT_DETECTED',
-        batch_id: 'DEMO-COUNTERFEIT-001',
-        manufacturer_address: '0x3456789012345678901234567890123456789012',
-        details: { reason: 'Expired batch detected' },
-        severity: 'ERROR' as const,
+        batch_id: 'VRD-ELEC-001',
+        event_type: 'TRANSFERRED' as const,
+        actor_address: '0x1111AAAA2222BBBB3333CCCC4444DDDD5555EEEE',
+        actor_name: 'SwiftMove Logistics',
+        stage: 'VENDOR',
+        location: 'Mumbai Port',
+        is_anomaly: false,
+        metadata: { carrier: 'Local Trucking' },
     },
     {
-        event_type: 'MISSING_LINK',
-        batch_id: 'DEMO-MISSING-LINK-001',
-        manufacturer_address: '0x4567890123456789012345678901234567890123',
-        details: { missing_role: 'Distributor' },
-        severity: 'WARNING' as const,
+        batch_id: 'VRD-ELEC-001',
+        event_type: 'RECEIVED' as const,
+        actor_address: '0x6666FFFF7777AAAA8888BBBB9999CCCC0000DDDD',
+        actor_name: 'GreenMart Retail',
+        stage: 'VENDOR',
+        location: 'Mumbai Store',
+        is_anomaly: false,
+        metadata: { condition: 'Good' },
+    },
+    // Food Flow
+    {
+        batch_id: 'VRD-FOOD-001',
+        event_type: 'CREATED' as const,
+        actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        actor_name: 'TechNova Agrotech',
+        stage: 'PRODUCER',
+        location: 'Darjeeling, India',
+        is_anomaly: false,
+        metadata: { organic_certified: true },
     },
     {
-        event_type: 'DUPLICATE_SCAN',
-        batch_id: 'DEMO-SUSPICIOUS-001',
-        details: { scan_count: 3, location: 'Delhi, India' },
-        severity: 'WARNING' as const,
+        batch_id: 'VRD-FOOD-001',
+        event_type: 'TRANSFERRED' as const,
+        actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
+        actor_name: 'TechNova Agrotech',
+        stage: 'LOGISTICS',
+        location: 'Darjeeling, India',
+        is_anomaly: false,
+        metadata: { temperature_controlled: true },
     },
+    // Counterfeit Anomaly
+    {
+        batch_id: 'VRD-FOOD-002-COUNTERFEIT',
+        event_type: 'SCANNED' as const,
+        actor_address: '0xSCANNER01',
+        actor_name: 'Unknown',
+        stage: 'CONSUMER',
+        location: 'Remote Location',
+        is_anomaly: true,
+        metadata: { ip: '192.168.1.1' },
+    }
 ];
 
 export async function seedDemoData() {
     try {
-        console.log('🌱 Seeding demo data...');
+        console.log('🌱 Seeding universal demo data...');
 
-        // Upsert batches (insert or update if exists)
+        // 1. Create Products
+        const productMap = new Map<string, string>(); // sku -> id
+        const existingProducts = await db.listProducts();
+
+        for (const prod of DEMO_PRODUCTS) {
+            const existing = existingProducts.find(p => p.sku === prod.sku);
+            if (!existing) {
+                const created = await db.createProduct(prod);
+                productMap.set(prod.sku, created.id);
+                console.log(`✅ Created product: ${prod.product_name}`);
+            } else {
+                productMap.set(prod.sku, existing.id);
+                console.log(`ℹ️  Product exists: ${prod.product_name}`);
+            }
+        }
+
+        // 2. Create Batches
         for (const batch of DEMO_BATCHES) {
             try {
-                // Check if batch already exists
                 const existing = await db.getBatch(batch.batch_id).catch(() => null);
-
                 if (!existing) {
-                    await db.createBatch(batch);
+                    const productId = productMap.get(batch.sku);
+                    if (!productId) {
+                        console.warn(`⚠️  Cannot create batch without product ID for SKU: ${batch.sku}`);
+                        continue;
+                    }
+
+                    // Remove sku before passing to db create
+                    const { sku, ...batchData } = batch;
+
+                    await db.createBatch({
+                        ...batchData,
+                        product_id: productId
+                    });
                     console.log(`✅ Created batch: ${batch.batch_id}`);
                 } else {
-                    console.log(`ℹ️  Batch already exists: ${batch.batch_id}`);
+                    console.log(`ℹ️  Batch exists: ${batch.batch_id}`);
                 }
             } catch (err: any) {
-                // If it's a duplicate key error, skip it
-                if (err.code !== '23505') {
-                    throw err;
-                }
-                console.log(`ℹ️  Batch already exists: ${batch.batch_id}`);
+                if (err.code !== '23505') throw err;
             }
         }
-        console.log('✅ Processed demo batches');
 
-        // Create transfers (skip if similar ones exist)
-        for (const transfer of DEMO_TRANSFERS) {
+        // 3. Create Tracking Events
+        for (const event of DEMO_EVENTS) {
             try {
-                await db.createTransfer(transfer);
-                console.log(`✅ Created transfer for: ${transfer.batch_id}`);
+                // Since events don't have natural composite unique keys without complex setup, 
+                // we'll just insert and rely on manual cleanup if dupes are an issue in dev.
+                await db.recordEvent(event);
+                console.log(`✅ Logged event [${event.event_type}] for: ${event.batch_id}`);
             } catch (err: any) {
-                // Skip duplicate errors
-                if (err.code === '23505') {
-                    console.log(`ℹ️  Transfer already exists for: ${transfer.batch_id}`);
-                } else {
-                    console.warn(`⚠️  Error creating transfer:`, err.message);
-                }
+                console.warn(`⚠️  Error logging event:`, err.message);
             }
         }
-        console.log('✅ Processed demo transfers');
 
-        // Create scans (skip if similar ones exist)
-        for (const scan of DEMO_SCANS) {
-            try {
-                await db.recordScan(scan);
-                console.log(`✅ Created scan for: ${scan.batch_id}`);
-            } catch (err: any) {
-                // Skip duplicate errors
-                if (err.code === '23505') {
-                    console.log(`ℹ️  Scan already exists for: ${scan.batch_id}`);
-                } else {
-                    console.warn(`⚠️  Error creating scan:`, err.message);
-                }
-            }
-        }
-        console.log('✅ Processed demo scans');
-
-        // Create analytics events (skip if similar ones exist)
-        for (const event of DEMO_ANALYTICS) {
-            try {
-                await db.logEvent(event);
-                console.log(`✅ Created analytics event: ${event.event_type}`);
-            } catch (err: any) {
-                // Skip duplicate errors
-                if (err.code === '23505') {
-                    console.log(`ℹ️  Analytics event already exists: ${event.event_type}`);
-                } else {
-                    console.warn(`⚠️  Error creating analytics:`, err.message);
-                }
-            }
-        }
-        console.log('✅ Processed demo analytics');
-
-        console.log('🎉 Demo data seeded successfully!');
+        console.log('🎉 Universal Demo data seeded successfully!');
         return { success: true };
     } catch (error: any) {
         console.error('❌ Error seeding demo data:', error);
@@ -220,17 +208,17 @@ export async function seedDemoData() {
 }
 
 export function isDemoMode() {
-    return typeof window !== 'undefined' && localStorage.getItem('medichain_demo_mode') === 'true';
+    return typeof window !== 'undefined' && localStorage.getItem('veridion_demo_mode') === 'true';
 }
 
 export function enableDemoMode() {
     if (typeof window !== 'undefined') {
-        localStorage.setItem('medichain_demo_mode', 'true');
+        localStorage.setItem('veridion_demo_mode', 'true');
     }
 }
 
 export function disableDemoMode() {
     if (typeof window !== 'undefined') {
-        localStorage.removeItem('medichain_demo_mode');
+        localStorage.removeItem('veridion_demo_mode');
     }
 }

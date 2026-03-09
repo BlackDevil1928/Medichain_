@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Play, RotateCcw, AlertCircle } from 'lucide-react';
-import { enableDemoMode, disableDemoMode, isDemoMode } from '@/utils/demoData';
+import { enableDemoMode, disableDemoMode, isDemoMode } from '@/utils/demoMode';
 
 export function DemoModeToggle() {
     const [demoMode, setDemoMode] = useState(isDemoMode());

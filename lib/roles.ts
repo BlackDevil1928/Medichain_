@@ -1,7 +1,7 @@
 export const USER_ROLES = {
     MANUFACTURER: 'manufacturer',
     DISTRIBUTOR: 'distributor',
-    PHARMACY: 'pharmacy',
+    PHARMACY: 'vendor',
     HOSPITAL: 'hospital',
     CUSTOMER: 'customer',
     ADMIN: 'admin',
@@ -12,7 +12,7 @@ export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
 export const ROLE_LABELS: Record<UserRole, string> = {
     [USER_ROLES.MANUFACTURER]: 'Manufacturer',
     [USER_ROLES.DISTRIBUTOR]: 'Distributor',
-    [USER_ROLES.PHARMACY]: 'Pharmacy',
+    [USER_ROLES.PHARMACY]: 'Vendor / Seller',
     [USER_ROLES.HOSPITAL]: 'Hospital',
     [USER_ROLES.CUSTOMER]: 'Customer',
     [USER_ROLES.ADMIN]: 'Admin',
@@ -22,18 +22,18 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
     [USER_ROLES.MANUFACTURER]: 'Create batches and generate QR codes',
     [USER_ROLES.DISTRIBUTOR]: 'Transfer batches in supply chain',
     [USER_ROLES.PHARMACY]: 'Receive and manage inventory',
-    [USER_ROLES.HOSPITAL]: 'Bulk verify medicines via CSV',
-    [USER_ROLES.CUSTOMER]: 'Verify medicine authenticity',
+    [USER_ROLES.HOSPITAL]: 'Bulk verify products via CSV',
+    [USER_ROLES.CUSTOMER]: 'Verify product authenticity',
     [USER_ROLES.ADMIN]: 'Full access to all portals and analytics',
 };
 
 export const ROLE_PORTALS: Record<UserRole, string[]> = {
     [USER_ROLES.MANUFACTURER]: ['/manufacturer'],
     [USER_ROLES.DISTRIBUTOR]: ['/distributor'],
-    [USER_ROLES.PHARMACY]: ['/pharmacy'],
+    [USER_ROLES.PHARMACY]: ['/vendor'],
     [USER_ROLES.HOSPITAL]: ['/hospital/bulk-verify'],
     [USER_ROLES.CUSTOMER]: ['/verify'],
-    [USER_ROLES.ADMIN]: ['/manufacturer', '/distributor', '/pharmacy', '/hospital/bulk-verify', '/verify', '/admin'],
+    [USER_ROLES.ADMIN]: ['/manufacturer', '/distributor', '/vendor', '/bulk-verify', '/verify', '/admin'],
 };
 
 export const ROLE_COLORS: Record<UserRole, string> = {

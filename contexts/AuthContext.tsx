@@ -1,12 +1,18 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import type { User } from '@supabase/supabase-js';
 import { UserRole, hasPortalAccess } from '@/lib/roles';
 
+// User type (replaces Supabase User)
+export interface AuthUser {
+    id: string;
+    email: string;
+    full_name: string;
+    role: string;
+}
+
 interface AuthContextType {
-    user: User | null;
+    user: AuthUser | null;
     userRole: UserRole | null;
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<void>;
@@ -18,99 +24,90 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const TOKEN_KEY = 'veridion_auth_token';
+const USER_KEY = 'veridion_auth_user';
+
+function getStoredAuth(): { user: AuthUser | null; token: string | null } {
+    if (typeof window === 'undefined') return { user: null, token: null };
+
+    try {
+        const token = localStorage.getItem(TOKEN_KEY);
+        const userStr = localStorage.getItem(USER_KEY);
+        const user = userStr ? JSON.parse(userStr) : null;
+        return { user, token };
+    } catch {
+        return { user: null, token: null };
+    }
+}
+
+function storeAuth(token: string, user: AuthUser) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+function clearAuth() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem('veridion_wallet_auto_connect');
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [userRole, setUserRole] = useState<UserRole | null>(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
 
     // Check for existing session on mount
     useEffect(() => {
-        checkUser();
-
-        // Listen for auth changes
-        const { data: authListener } = supabase.auth.onAuthStateChange(
-            async (event, session) => {
-                // Clear wallet connection on any auth state change
-                if (typeof window !== 'undefined') {
-                    localStorage.removeItem('medichain_wallet_auto_connect');
-                }
-
-                const currentUser = session?.user ?? null;
-                setUser(currentUser);
-                setIsAuthenticated(!!currentUser);
-
-                // Extract role from user metadata
-                if (currentUser?.user_metadata?.role) {
-                    setUserRole(currentUser.user_metadata.role as UserRole);
-                } else {
-                    setUserRole(null);
-                }
-
-                setLoading(false);
-            }
-        );
-
-        return () => {
-            authListener.subscription.unsubscribe();
-        };
+        const { user: storedUser } = getStoredAuth();
+        if (storedUser) {
+            setUser(storedUser);
+            setUserRole(storedUser.role as UserRole);
+            setIsAuthenticated(true);
+        }
+        setLoading(false);
     }, []);
 
-    const checkUser = async () => {
-        try {
-            const { data: { session } } = await supabase.auth.getSession();
-            const currentUser = session?.user ?? null;
-            setUser(currentUser);
-            setIsAuthenticated(!!currentUser);
-
-            // Extract role from user metadata
-            if (currentUser?.user_metadata?.role) {
-                setUserRole(currentUser.user_metadata.role as UserRole);
-            } else {
-                setUserRole(null);
-            }
-        } catch (error) {
-            console.error('Error checking user session:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const login = async (email: string, password: string) => {
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
         });
 
-        if (error) throw error;
+        const data = await response.json();
 
+        if (!response.ok) {
+            throw new Error(data.error || 'Login failed');
+        }
+
+        storeAuth(data.token, data.user);
         setUser(data.user);
+        setUserRole(data.user.role as UserRole);
         setIsAuthenticated(true);
     };
 
     const signup = async (name: string, email: string, password: string, role: UserRole) => {
-        const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    full_name: name,
-                    role: role, // Store role in user metadata
-                },
-            },
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password, role }),
         });
 
-        if (error) throw error;
+        const data = await response.json();
 
+        if (!response.ok) {
+            throw new Error(data.error || 'Registration failed');
+        }
+
+        storeAuth(data.token, data.user);
         setUser(data.user);
+        setUserRole(data.user.role as UserRole);
         setIsAuthenticated(true);
-        setUserRole(role);
     };
 
     const logout = async () => {
-        const { error } = await supabase.auth.signOut();
-        if (error) throw error;
-
+        clearAuth();
         setUser(null);
         setIsAuthenticated(false);
         setUserRole(null);

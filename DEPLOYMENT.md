@@ -1,4 +1,4 @@
-# MediChain - Production Deployment Checklist
+# Veridion - Production Deployment Checklist
 
 ## ✅ Pre-Deployment Checklist
 

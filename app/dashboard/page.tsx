@@ -1,342 +1,323 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Factory, Truck, Building2, User, ArrowRight, Building, Shield, CheckCircle2, BarChart3, Package, Globe, Zap, Sparkles, TrendingUp, Activity } from 'lucide-react';
-import { DemoModeToggle } from '@/components/DemoModeToggle';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { MetricCard } from '@/components/ui/MetricCard';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
-import { USER_ROLES, ROLE_LABELS, type UserRole } from '@/lib/roles';
+import { useWallet } from '@/contexts/WalletContext';
+import { ROLE_LABELS } from '@/lib/roles';
+import {
+    LayoutDashboard, Package, ArrowLeftRight, ShieldCheck, AlertTriangle,
+    Clock, ArrowRight, Activity, Bell, FileText
+} from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+    DEMO_BATCHES, DEMO_ALERTS, DEMO_TRANSFERS, DEMO_KPI_METRICS,
+    ANALYTICS_TRANSFER_VOLUME
+} from '@/utils/demo';
+
+interface DashboardStats {
+    totalBatches: number;
+    inTransit: number;
+    delivered: number;
+    flagged: number;
+    pendingAction: number;
+    recentTransfers: any[];
+    alerts: any[];
+}
+
+// Map demo transfer volume to chart-friendly format
+const chartData = ANALYTICS_TRANSFER_VOLUME.map(d => ({
+    name: new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' }),
+    volume: d.volume,
+}));
+
+// Map demo batches to table-friendly format
+const demoBatchRows = DEMO_BATCHES.filter(b => b.status !== 'Flagged').slice(0, 7).map(b => {
+    const product = (await_import_products())[b.product_id];
+    return {
+        batch_id: b.batch_id,
+        product_name: product || b.product_id,
+        status: b.status === 'Delivered' ? 'DELIVERED' : b.status === 'In Transit' ? 'IN_TRANSIT' : b.status === 'Processing' ? 'CREATED' : 'IN_TRANSIT',
+        production_date: b.production_date,
+    };
+});
+
+function await_import_products(): Record<string, string> {
+    // Simple lookup from demo products
+    return {
+        'PRD-001': 'Galaxy Pro Max X1',
+        'PRD-002': 'NovaPods Ultra',
+        'PRD-003': 'SmartWatch Series 9',
+        'PRD-004': 'Amoxicillin 500mg',
+        'PRD-005': 'InsulinPen FlexiDose',
+        'PRD-006': 'Organic Darjeeling Tea',
+        'PRD-007': 'Cold-Pressed Olive Oil',
+        'PRD-008': 'Swiss Chronograph Royal',
+        'PRD-009': 'Heritage Leather Satchel',
+        'PRD-010': 'Turbo Brake Disc Set',
+        'PRD-011': 'HyperSpark Ignition Coil',
+        'PRD-012': 'Vitamin D3 Gummies',
+    };
+}
 
 export default function Dashboard() {
     const { user, userRole } = useAuth();
+    const { isConnected, account } = useWallet();
+    const [stats, setStats] = useState<DashboardStats>({
+        totalBatches: 0, inTransit: 0, delivered: 0, flagged: 0, pendingAction: 0, recentTransfers: [], alerts: []
+    });
+    const [loading, setLoading] = useState(true);
 
-    // Define all portals with their role requirements
-    const allPortals = [
-        {
-            role: USER_ROLES.MANUFACTURER,
-            href: '/manufacturer',
-            icon: Factory,
-            title: 'Manufacturer Portal',
-            description: 'Create batches and generate QR codes for your products',
-            color: 'green',
-        },
-        {
-            role: USER_ROLES.DISTRIBUTOR,
-            href: '/distributor',
-            icon: Truck,
-            title: 'Distributor Portal',
-            description: 'Transfer batches in the supply chain network',
-            color: 'yellow',
-        },
-        {
-            role: USER_ROLES.PHARMACY,
-            href: '/pharmacy',
-            icon: Building2,
-            title: 'Pharmacy Portal',
-            description: 'Receive and manage your medicine inventory',
-            color: 'blue',
-        },
-        {
-            role: USER_ROLES.HOSPITAL,
-            href: '/hospital/bulk-verify',
-            icon: Building,
-            title: 'Hospital Portal',
-            description: 'Bulk verify medicines via CSV upload',
-            color: 'purple',
-        },
-        {
-            role: USER_ROLES.CUSTOMER,
-            href: '/verify',
-            icon: User,
-            title: 'Customer Verification',
-            description: 'Scan QR code to verify medicine authenticity',
-            color: 'pink',
-        },
-        {
-            role: USER_ROLES.ADMIN,
-            href: '/admin',
-            icon: Shield,
-            title: 'Admin Dashboard',
-            description: 'Analytics, monitoring, and fraud detection',
-            color: 'red',
-        },
-    ];
+    useEffect(() => {
+        fetchStats();
+    }, []);
 
-    // Filter portals based on user role
-    const visiblePortals = userRole === USER_ROLES.ADMIN
-        ? allPortals // Admin sees all portals
-        : allPortals.filter(portal =>
-            portal.role === userRole || portal.role === USER_ROLES.CUSTOMER // Users see their portal + customer verification
-        );
+    const fetchStats = async () => {
+        try {
+            const res = await fetch('/api/batches/list');
+            const batchesList = res.ok ? await res.json() : [];
+            const arr = Array.isArray(batchesList) ? batchesList : [];
 
-    const getColorClasses = (color: string) => {
-        const colors: Record<string, any> = {
-            green: {
-                border: 'border-green-500/50',
-                bg: 'from-green-500/0 to-green-500/10',
-                iconBg: 'bg-green-500/20',
-                iconBgHover: 'group-hover:bg-green-500/30',
-                text: 'text-green-400',
-                textHover: 'group-hover:text-green-400',
-                shadow: 'hover:shadow-green-500/20',
-            },
-            yellow: {
-                border: 'border-yellow-500/50',
-                bg: 'from-yellow-500/0 to-yellow-500/10',
-                iconBg: 'bg-yellow-500/20',
-                iconBgHover: 'group-hover:bg-yellow-500/30',
-                text: 'text-yellow-400',
-                textHover: 'group-hover:text-yellow-400',
-                shadow: 'hover:shadow-yellow-500/20',
-            },
-            blue: {
-                border: 'border-blue-500/50',
-                bg: 'from-blue-500/0 to-blue-500/10',
-                iconBg: 'bg-blue-500/20',
-                iconBgHover: 'group-hover:bg-blue-500/30',
-                text: 'text-blue-400',
-                textHover: 'group-hover:text-blue-400',
-                shadow: 'hover:shadow-blue-500/20',
-            },
-            purple: {
-                border: 'border-purple-500/50',
-                bg: 'from-purple-500/0 to-purple-500/10',
-                iconBg: 'bg-purple-500/20',
-                iconBgHover: 'group-hover:bg-purple-500/30',
-                text: 'text-purple-400',
-                textHover: 'group-hover:text-purple-400',
-                shadow: 'hover:shadow-purple-500/20',
-            },
-            pink: {
-                border: 'border-pink-500/50',
-                bg: 'from-pink-500/0 to-pink-500/10',
-                iconBg: 'bg-pink-500/20',
-                iconBgHover: 'group-hover:bg-pink-500/30',
-                text: 'text-pink-400',
-                textHover: 'group-hover:text-pink-400',
-                shadow: 'hover:shadow-pink-500/20',
-            },
-            red: {
-                border: 'border-red-500/50',
-                bg: 'from-red-500/0 to-red-500/10',
-                iconBg: 'bg-red-500/20',
-                iconBgHover: 'group-hover:bg-red-500/30',
-                text: 'text-red-400',
-                textHover: 'group-hover:text-red-400',
-                shadow: 'hover:shadow-red-500/20',
-            },
-        };
-        return colors[color] || colors.green;
+            const alertsRes = await fetch('/api/analytics/counterfeit');
+            const alertsData = alertsRes.ok ? await alertsRes.json() : { events: [] };
+
+            if (arr.length > 0) {
+                setStats({
+                    totalBatches: arr.length,
+                    inTransit: arr.filter((b: any) => b.status === 'IN_TRANSIT').length,
+                    delivered: arr.filter((b: any) => b.status === 'DELIVERED').length,
+                    flagged: arr.filter((b: any) => b.status === 'FLAGGED').length,
+                    pendingAction: Math.floor(arr.length * 0.1),
+                    recentTransfers: arr.slice(0, 7),
+                    alerts: alertsData.events ? alertsData.events.slice(0, 4) : [],
+                });
+                return;
+            }
+        } catch (e) {
+            console.log('API unavailable, using demo data');
+        }
+
+        // Fallback to demo data
+        useDemoData();
     };
 
+    const useDemoData = () => {
+        const productNames = await_import_products();
+
+        let combinedBatchesSource = [...DEMO_BATCHES];
+        if (typeof window !== 'undefined') {
+            try {
+                const stored = JSON.parse(localStorage.getItem('user_products') || '[]');
+                // Assuming 'stored' items are also batch-like objects
+                combinedBatchesSource = [...stored, ...combinedBatchesSource];
+            } catch { }
+        }
+
+        const batchRows = combinedBatchesSource
+            .filter(b => b.status !== 'Flagged')
+            .slice(0, 7)
+            .map((b: any) => {
+                const name = productNames[b.product_id] || b.product_name || b.name || b.product_id;
+                return {
+                    batch_id: b.batch_id,
+                    product_name: name,
+                    status: b.status === 'Delivered' ? 'DELIVERED' : b.status === 'In Transit' ? 'IN_TRANSIT' : b.status === 'Processing' ? 'CREATED' : b.status === 'CREATED' ? 'CREATED' : 'IN_TRANSIT',
+                    production_date: b.production_date,
+                };
+            });
+
+        setStats({
+            totalBatches: combinedBatchesSource.length,
+            inTransit: combinedBatchesSource.filter(b => b.status === 'In Transit' || b.status === 'IN_TRANSIT').length,
+            delivered: combinedBatchesSource.filter(b => b.status === 'Delivered' || b.status === 'DELIVERED').length,
+            flagged: combinedBatchesSource.filter(b => b.status === 'Flagged' || b.status === 'FLAGGED').length,
+            pendingAction: Math.floor(combinedBatchesSource.length * 0.15),
+            recentTransfers: batchRows,
+            alerts: DEMO_ALERTS.filter(a => a.severity === 'Critical' || a.severity === 'High').slice(0, 4),
+        });
+        setLoading(false);
+    };
+
+    // Build recent activity from demo transfers
+    const recentActivity = DEMO_TRANSFERS.slice(-3).reverse().map((t, i) => ({
+        text: i === 0
+            ? `Transfer initiated: ${t.from_company} → ${t.to_company}`
+            : i === 1
+                ? `Shipment arrived at ${t.to_company}`
+                : `QR Code verified at ${t.location}`,
+        time: new Date(t.timestamp).toLocaleString(),
+        color: i === 0 ? 'blue' : i === 1 ? 'emerald' : 'amber',
+    }));
+
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-gray-100 relative overflow-hidden">
-            {/* Animated Background Elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-0 left-1/4 w-96 h-96 bg-green-500/10 rounded-full blur-3xl animate-pulse"></div>
-                <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse delay-2000"></div>
-            </div>
-
-            <div className="relative z-10">
-                {/* Hero Section */}
-                <section className="container mx-auto px-4 py-20">
-                    <div className="max-w-5xl mx-auto text-center">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-500/10 border border-green-500/30 rounded-full mb-6 backdrop-blur-sm">
-                            <Sparkles className="w-4 h-4 text-green-400" />
-                            <span className="text-sm text-green-400 font-semibold">Blockchain-Powered Platform</span>
+        <DashboardShell>
+            <div className="flex flex-col gap-6 w-full">
+                <PageHeader
+                    title={`Control Tower`}
+                    description={userRole ? `${ROLE_LABELS[userRole]} View` : 'Veridion Supply Chain Overview'}
+                    icon={LayoutDashboard}
+                    actions={
+                        <div className="flex items-center gap-3">
+                            {isConnected ? (
+                                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+                                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                                    <span className="text-xs font-mono text-emerald-400 hidden sm:block">
+                                        {account?.slice(0, 6)}...{account?.slice(-4)}
+                                    </span>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+                                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                                    <span className="text-xs font-mono text-emerald-400">Demo Mode</span>
+                                </div>
+                            )}
                         </div>
-                        <h2 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400 bg-clip-text text-transparent animate-gradient">
-                            Welcome back, {user?.user_metadata?.full_name || 'User'}!
-                        </h2>
-                        {userRole && (
-                            <div className="flex justify-center mb-4">
-                                <span className="px-4 py-2 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full text-sm font-semibold">
-                                    {ROLE_LABELS[userRole]}
-                                </span>
-                            </div>
-                        )}
-                        <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed">
-                            Your blockchain-powered medicine verification platform.
-                            <span className="text-green-400 font-semibold"> Secure, transparent, and tamper-proof.</span>
-                        </p>
-                    </div>
-                </section>
+                    }
+                />
 
-                {/* Quick Stats with Animations */}
-                <section className="container mx-auto px-4 py-12">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-6xl mx-auto">
-                        <div className="group bg-gradient-to-br from-green-500/10 to-green-600/5 backdrop-blur-sm p-6 rounded-2xl shadow-xl border border-green-500/30 hover:border-green-400/50 transition-all hover:scale-105 hover:shadow-green-500/20">
-                            <div className="flex items-center justify-between mb-4">
-                                <CheckCircle2 className="w-10 h-10 text-green-400 group-hover:scale-110 transition-transform" />
-                                <TrendingUp className="w-5 h-5 text-green-400/50" />
-                            </div>
-                            <div className="text-4xl font-bold text-green-400 mb-2 group-hover:text-green-300 transition-colors">100%</div>
-                            <div className="text-gray-400 text-sm font-medium">Blockchain Verified</div>
+                {/* KPI Metrics */}
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <MetricCard icon={Package} label="Total Tracked" value={loading ? '—' : stats.totalBatches} color="blue" />
+                    <MetricCard icon={ArrowLeftRight} label="Active Shipments" value={loading ? '—' : stats.inTransit} color="emerald" />
+                    <MetricCard icon={ShieldCheck} label="Verified Delivered" value={loading ? '—' : stats.delivered} color="emerald" />
+                    <MetricCard icon={Clock} label="Pending Action" value={loading ? '—' : stats.pendingAction} color="amber" />
+                    <MetricCard icon={AlertTriangle} label="Counterfeit Alerts" value={loading ? '—' : stats.flagged} color="red" />
+                </div>
+
+                {/* Main Visualizations Row */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {/* Transfer Volume Chart */}
+                    <div className="lg:col-span-8 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 flex flex-col">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2">
+                                <Activity className="w-5 h-5 text-blue-400" />
+                                Global Transfer Volume
+                            </h3>
                         </div>
-
-                        <div className="group bg-gradient-to-br from-blue-500/10 to-blue-600/5 backdrop-blur-sm p-6 rounded-2xl shadow-xl border border-blue-500/30 hover:border-blue-400/50 transition-all hover:scale-105 hover:shadow-blue-500/20">
-                            <div className="flex items-center justify-between mb-4">
-                                <Shield className="w-10 h-10 text-blue-400 group-hover:scale-110 transition-transform" />
-                                <Activity className="w-5 h-5 text-blue-400/50" />
-                            </div>
-                            <div className="text-4xl font-bold text-blue-400 mb-2 group-hover:text-blue-300 transition-colors">Secure</div>
-                            <div className="text-gray-400 text-sm font-medium">Tamper-Proof Records</div>
-                        </div>
-
-                        <div className="group bg-gradient-to-br from-purple-500/10 to-purple-600/5 backdrop-blur-sm p-6 rounded-2xl shadow-xl border border-purple-500/30 hover:border-purple-400/50 transition-all hover:scale-105 hover:shadow-purple-500/20">
-                            <div className="flex items-center justify-between mb-4">
-                                <Zap className="w-10 h-10 text-purple-400 group-hover:scale-110 transition-transform" />
-                                <Sparkles className="w-5 h-5 text-purple-400/50" />
-                            </div>
-                            <div className="text-4xl font-bold text-purple-400 mb-2 group-hover:text-purple-300 transition-colors">Real-time</div>
-                            <div className="text-gray-400 text-sm font-medium">Supply Chain Tracking</div>
-                        </div>
-
-                        <div className="group bg-gradient-to-br from-yellow-500/10 to-yellow-600/5 backdrop-blur-sm p-6 rounded-2xl shadow-xl border border-yellow-500/30 hover:border-yellow-400/50 transition-all hover:scale-105 hover:shadow-yellow-500/20">
-                            <div className="flex items-center justify-between mb-4">
-                                <Globe className="w-10 h-10 text-yellow-400 group-hover:scale-110 transition-transform" />
-                                <TrendingUp className="w-5 h-5 text-yellow-400/50" />
-                            </div>
-                            <div className="text-4xl font-bold text-yellow-400 mb-2 group-hover:text-yellow-300 transition-colors">Global</div>
-                            <div className="text-gray-400 text-sm font-medium">Worldwide Access</div>
+                        <div className="flex-1 w-full h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={chartData}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.5} />
+                                    <XAxis dataKey="name" stroke="#9CA3AF" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis stroke="#9CA3AF" fontSize={12} tickLine={false} axisLine={false} />
+                                    <Tooltip
+                                        contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#F3F4F6' }}
+                                        itemStyle={{ color: '#60A5FA' }}
+                                    />
+                                    <Line type="monotone" dataKey="volume" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6, stroke: '#60A5FA', strokeWidth: 2 }} />
+                                </LineChart>
+                            </ResponsiveContainer>
                         </div>
                     </div>
-                </section>
 
-                {/* Access Portals with Role-Based Filtering */}
-                <section className="container mx-auto px-4 py-16">
-                    <div className="text-center mb-12">
-                        <h3 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-gray-100 to-gray-300 bg-clip-text text-transparent">
-                            Access Portals
-                        </h3>
-                        <p className="text-gray-400 text-lg">Choose your portal to get started</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-                        {visiblePortals.map((portal) => {
-                            const Icon = portal.icon;
-                            const colors = getColorClasses(portal.color);
-
-                            return (
-                                <Link key={portal.href} href={portal.href} className="group">
-                                    <div className={`relative bg-gradient-to-br from-gray-800/80 to-gray-900/80 backdrop-blur-sm p-8 rounded-2xl shadow-2xl border-2 border-gray-700/50 group-hover:${colors.border} transition-all duration-300 hover:scale-105 ${colors.shadow} overflow-hidden`}>
-                                        <div className={`absolute inset-0 bg-gradient-to-br ${colors.bg} opacity-0 group-hover:opacity-100 transition-opacity`}></div>
-                                        <div className="relative z-10">
-                                            <div className={`w-16 h-16 ${colors.iconBg} rounded-2xl flex items-center justify-center mb-4 ${colors.iconBgHover} transition-colors`}>
-                                                <Icon className={`w-10 h-10 ${colors.text} group-hover:scale-110 transition-transform`} />
-                                            </div>
-                                            <h4 className={`text-2xl font-bold mb-3 text-gray-100 ${colors.textHover} transition-colors`}>{portal.title}</h4>
-                                            <p className="text-gray-400 mb-6 leading-relaxed">{portal.description}</p>
-                                            <div className={`${colors.text} font-semibold flex items-center gap-2 group-hover:gap-4 transition-all`}>
-                                                {portal.role === USER_ROLES.CUSTOMER ? 'Verify Now' : 'Access Portal'} <ArrowRight className="w-5 h-5" />
-                                            </div>
+                    {/* Alerts Panel */}
+                    <div className="lg:col-span-4 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 flex flex-col">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2">
+                                <Bell className="w-5 h-5 text-red-400" />
+                                Critical Alerts
+                            </h3>
+                            <span className="bg-red-500/10 text-red-500 text-xs font-bold px-2 py-1 rounded-full">{stats.alerts.length}</span>
+                        </div>
+                        <div className="flex-1 overflow-y-auto pr-2 space-y-3">
+                            {loading ? (
+                                <div className="text-gray-500 text-sm">Loading alerts...</div>
+                            ) : stats.alerts.length === 0 ? (
+                                <div className="text-gray-500 text-sm text-center py-10">No critical alerts detected. All systems nominal.</div>
+                            ) : (
+                                stats.alerts.map((alert: any, i: number) => (
+                                    <div key={alert.alert_id || i} className="flex gap-3 p-3 bg-red-500/5 border border-red-500/20 rounded-lg hover:border-red-500/40 transition-colors cursor-pointer">
+                                        <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-sm font-medium text-gray-200">{alert.alert_type || alert.metadata?.action || 'Suspicious Activity'}</p>
+                                            <p className="text-xs text-gray-400 mt-1">{alert.description || `Batch: ${alert.batch_id}`}</p>
+                                            <p className="text-xs text-gray-500 mt-1">{new Date(alert.timestamp).toLocaleString()}</p>
                                         </div>
                                     </div>
-                                </Link>
-                            );
-                        })}
+                                ))
+                            )}
+                        </div>
                     </div>
-                </section>
+                </div>
 
-                {/* Features Section with Glassmorphism */}
-                <section className="container mx-auto px-4 py-20">
-                    <div className="max-w-6xl mx-auto bg-gradient-to-br from-green-950/40 to-emerald-950/40 rounded-3xl p-12 backdrop-blur-xl border border-green-500/20 shadow-2xl">
-                        <div className="text-center mb-12">
-                            <h3 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
-                                Platform Features
+                {/* Detailed Data Tables Row */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {/* Live Shipment Tracker */}
+                    <div className="lg:col-span-8 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 overflow-hidden flex flex-col">
+                        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-700/50">
+                            <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2">
+                                <FileText className="w-5 h-5 text-emerald-400" />
+                                Live Shipment Tracker
                             </h3>
-                            <p className="text-gray-400 text-lg">Everything you need for secure medicine tracking</p>
+                            <Link href="/analytics" className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors">View All</Link>
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-green-500/20 hover:border-green-500/40 transition-all hover:scale-105">
-                                <Package className="w-12 h-12 text-green-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">Batch Management</h4>
-                                <p className="text-gray-400 leading-relaxed">Create and track medicine batches throughout the entire supply chain</p>
-                            </div>
-
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-blue-500/20 hover:border-blue-500/40 transition-all hover:scale-105">
-                                <Shield className="w-12 h-12 text-blue-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">QR Code Generation</h4>
-                                <p className="text-gray-400 leading-relaxed">Generate cryptographic QR codes for each medicine batch</p>
-                            </div>
-
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-purple-500/20 hover:border-purple-500/40 transition-all hover:scale-105">
-                                <BarChart3 className="w-12 h-12 text-purple-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">Analytics Dashboard</h4>
-                                <p className="text-gray-400 leading-relaxed">Monitor supply chain metrics and detect fraudulent activity</p>
-                            </div>
-
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-yellow-500/20 hover:border-yellow-500/40 transition-all hover:scale-105">
-                                <CheckCircle2 className="w-12 h-12 text-yellow-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">Instant Verification</h4>
-                                <p className="text-gray-400 leading-relaxed">Verify medicine authenticity in seconds with blockchain</p>
-                            </div>
-
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-teal-500/20 hover:border-teal-500/40 transition-all hover:scale-105">
-                                <Globe className="w-12 h-12 text-teal-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">Global Network</h4>
-                                <p className="text-gray-400 leading-relaxed">Connect with manufacturers, distributors, and pharmacies worldwide</p>
-                            </div>
-
-                            <div className="group bg-gray-800/50 backdrop-blur-sm p-6 rounded-xl shadow-lg border border-pink-500/20 hover:border-pink-500/40 transition-all hover:scale-105">
-                                <Zap className="w-12 h-12 text-pink-400 mb-4 group-hover:scale-110 transition-transform" />
-                                <h4 className="text-xl font-bold mb-3 text-gray-100">Real-time Updates</h4>
-                                <p className="text-gray-400 leading-relaxed">Get instant notifications on batch movements and transfers</p>
-                            </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="bg-gray-800/30 text-gray-400 text-xs uppercase tracking-wider">
+                                        <th className="px-6 py-3 font-medium">Batch ID</th>
+                                        <th className="px-6 py-3 font-medium">Product Name</th>
+                                        <th className="px-6 py-3 font-medium">Status</th>
+                                        <th className="px-6 py-3 font-medium hidden md:table-cell">Production Date</th>
+                                        <th className="px-6 py-3 font-medium text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-700/50 text-sm text-gray-300">
+                                    {loading ? (
+                                        <tr><td colSpan={5} className="text-center py-8 text-gray-500">Loading shipments...</td></tr>
+                                    ) : stats.recentTransfers.length === 0 ? (
+                                        <tr><td colSpan={5} className="text-center py-8 text-gray-500">No active shipments found.</td></tr>
+                                    ) : (
+                                        stats.recentTransfers.map((batch: any, i: number) => (
+                                            <tr key={batch.batch_id || i} className="hover:bg-gray-700/20 transition-colors">
+                                                <td className="px-6 py-4 font-mono text-xs">{batch.batch_id}</td>
+                                                <td className="px-6 py-4 font-medium">{batch.product_name || 'N/A'}</td>
+                                                <td className="px-6 py-4"><StatusBadge status={batch.status || 'CREATED'} /></td>
+                                                <td className="px-6 py-4 hidden md:table-cell text-gray-400">
+                                                    {new Date(batch.production_date).toLocaleDateString()}
+                                                </td>
+                                                <td className="px-6 py-4 text-right">
+                                                    <Link href={`/tracking`} className="inline-flex items-center justify-center p-2 bg-gray-700/30 hover:bg-gray-700 rounded-md transition-colors">
+                                                        <ArrowRight className="w-4 h-4 text-emerald-400" />
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                </section>
 
-                {/* CTA Section with Gradient */}
-                <section className="container mx-auto px-4 py-20">
-                    <div className="max-w-4xl mx-auto relative overflow-hidden rounded-3xl shadow-2xl">
-                        <div className="absolute inset-0 bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 animate-gradient"></div>
-                        <div className="relative z-10 p-12 text-center text-white">
-                            <Sparkles className="w-16 h-16 mx-auto mb-6 animate-pulse" />
-                            <h3 className="text-4xl md:text-5xl font-bold mb-4">Need Help Getting Started?</h3>
-                            <p className="text-xl mb-8 text-green-50 max-w-2xl mx-auto leading-relaxed">
-                                Check out our comprehensive guides and documentation to make the most of MediChain
-                            </p>
-                            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                                <Link
-                                    href="/how-it-works"
-                                    className="group px-8 py-4 bg-white text-green-600 rounded-xl hover:shadow-2xl transition-all hover:scale-105 font-bold text-lg flex items-center justify-center gap-2"
-                                >
-                                    How It Works
-                                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                                </Link>
-                                <Link
-                                    href="/features"
-                                    className="px-8 py-4 bg-transparent border-2 border-white text-white rounded-xl hover:bg-white/10 transition-all font-bold text-lg backdrop-blur-sm"
-                                >
-                                    View All Features
-                                </Link>
-                            </div>
+                    {/* Recent Event Log */}
+                    <div className="lg:col-span-4 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 flex flex-col p-6">
+                        <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2 mb-6">
+                            <Clock className="w-5 h-5 text-amber-400" />
+                            Recent Activity Log
+                        </h3>
+                        <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+                            {recentActivity.map((item, i) => (
+                                <div key={i} className="flex gap-4">
+                                    <div className="mt-1 relative flex flex-col justify-start items-center">
+                                        <div className={`w-2.5 h-2.5 bg-${item.color}-500 rounded-full z-10 border-2 border-gray-900`}></div>
+                                        {i < recentActivity.length - 1 && (
+                                            <div className="w-0.5 h-full bg-gray-700 absolute top-2.5"></div>
+                                        )}
+                                    </div>
+                                    <div className="pb-4">
+                                        <p className="text-sm text-gray-200">{item.text}</p>
+                                        <p className="text-xs text-gray-500 mt-1">{item.time}</p>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
-                </section>
-
-                {/* Demo Mode Toggle */}
-                <DemoModeToggle />
+                </div>
             </div>
-
-            <style jsx>{`
-                @keyframes gradient {
-                    0%, 100% { background-position: 0% 50%; }
-                    50% { background-position: 100% 50%; }
-                }
-                .animate-gradient {
-                    background-size: 200% 200%;
-                    animation: gradient 3s ease infinite;
-                }
-                .delay-1000 {
-                    animation-delay: 1s;
-                }
-                .delay-2000 {
-                    animation-delay: 2s;
-                }
-            `}</style>
-        </div>
+        </DashboardShell>
     );
 }

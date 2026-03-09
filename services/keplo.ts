@@ -1,4 +1,4 @@
-// Mock Keplo Service for MediChain
+// Mock Keplo Service for Veridion
 // This is a placeholder until actual Keplo integration is implemented
 
 export interface KeploData {

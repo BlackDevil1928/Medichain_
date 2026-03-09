@@ -96,7 +96,7 @@ export const CONTRACT_ABI = [
             },
             {
                 "indexed": false,
-                "internalType": "enum MedicineSupplyChain.Role",
+                "internalType": "enum ProductSupplyChain.Role",
                 "name": "role",
                 "type": "uint8"
             }
@@ -156,7 +156,7 @@ export const CONTRACT_ABI = [
                 "type": "address"
             },
             {
-                "internalType": "enum MedicineSupplyChain.Role",
+                "internalType": "enum ProductSupplyChain.Role",
                 "name": "_role",
                 "type": "uint8"
             }
@@ -174,7 +174,7 @@ export const CONTRACT_ABI = [
                 "type": "address[]"
             },
             {
-                "internalType": "enum MedicineSupplyChain.Role[]",
+                "internalType": "enum ProductSupplyChain.Role[]",
                 "name": "_roles",
                 "type": "uint8[]"
             }
@@ -210,7 +210,7 @@ export const CONTRACT_ABI = [
                 "type": "address"
             },
             {
-                "internalType": "enum MedicineSupplyChain.BatchStatus",
+                "internalType": "enum ProductSupplyChain.BatchStatus",
                 "name": "status",
                 "type": "uint8"
             },
@@ -287,7 +287,7 @@ export const CONTRACT_ABI = [
                 "type": "address"
             },
             {
-                "internalType": "enum MedicineSupplyChain.BatchStatus",
+                "internalType": "enum ProductSupplyChain.BatchStatus",
                 "name": "status",
                 "type": "uint8"
             },
@@ -326,7 +326,7 @@ export const CONTRACT_ABI = [
         "name": "getRole",
         "outputs": [
             {
-                "internalType": "enum MedicineSupplyChain.Role",
+                "internalType": "enum ProductSupplyChain.Role",
                 "name": "",
                 "type": "uint8"
             }
@@ -391,7 +391,7 @@ export const CONTRACT_ABI = [
                         "type": "string"
                     }
                 ],
-                "internalType": "struct MedicineSupplyChain.Transfer[]",
+                "internalType": "struct ProductSupplyChain.Transfer[]",
                 "name": "",
                 "type": "tuple[]"
             }
@@ -423,7 +423,7 @@ export const CONTRACT_ABI = [
         "name": "roles",
         "outputs": [
             {
-                "internalType": "enum MedicineSupplyChain.Role",
+                "internalType": "enum ProductSupplyChain.Role",
                 "name": "",
                 "type": "uint8"
             }
