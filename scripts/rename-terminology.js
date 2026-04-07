@@ -5,8 +5,8 @@ const directory = 'g:\\void\\Innerve_Hack\\New';
 const EXCLUDE_DIRS = ['node_modules', '.git', '.next', 'artifacts', 'cache'];
 
 const replacements = [
-    { match: /Veridion/g, replace: 'Veridion' },
-    { match: /veridion/g, replace: 'veridion' },
+    { match: /MediChain/g, replace: 'MediChain' },
+    { match: /medichain/g, replace: 'medichain' },
     { match: /Product/g, replace: 'Product' },
     { match: /product/g, replace: 'product' },
     { match: /Vendor/g, replace: 'Vendor' },

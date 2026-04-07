@@ -18,7 +18,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             {/* Mobile overlay */}
             {mobileOpen && (
                 <div
-                    className="fixed inset-0 bg-black/60 z-30 lg:hidden"
+                    className="fixed inset-0 bg-black/60 z-[9998] lg:hidden"
                     onClick={() => setMobileOpen(false)}
                 />
             )}
@@ -32,7 +32,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
             {/* Mobile sidebar */}
             <div className={`
-                lg:hidden fixed inset-y-0 left-0 z-40 transition-transform duration-300
+                lg:hidden fixed inset-y-0 left-0 z-[9999] transition-transform duration-300
                 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
             `}>
                 <Sidebar collapsed={false} onToggle={() => setMobileOpen(false)} />

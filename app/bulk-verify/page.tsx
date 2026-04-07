@@ -243,7 +243,7 @@ export default function BulkVerifyPage() {
             {results.length > 0 && (
                 <>
                     {/* Stats */}
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
                         <MetricCard icon={Package} label="Total Scanned" value={stats.total} color="blue" />
                         <MetricCard icon={CheckCircle} label="Genuine" value={stats.genuine} color="emerald" />
                         <MetricCard icon={AlertTriangle} label="Suspicious" value={stats.suspicious} color="amber" />

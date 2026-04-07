@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 /**
  * @title ProductSupplyChain
- * @dev Tamper-proof product supply chain verification system
- * @notice This contract tracks product batches from manufacturer to customer
+ * @dev Tamper-proof medicine supply chain verification system
+ * @notice This contract tracks medicine batches from manufacturer to pharmacy
  * 
  * KEY FEATURES:
  * - Role-based access control (RBAC)
@@ -52,7 +52,7 @@ contract ProductSupplyChain {
      * @dev Main batch data structure
      */
     struct Batch {
-        string batchId;              // Unique identifier (e.g., "VRD-2024-001")
+        string batchId;              // Unique identifier (e.g., "MED-PCM-001")
         address manufacturer;        // Creator's wallet address
         address currentOwner;        // Current holder's wallet address
         BatchStatus status;          // Current status

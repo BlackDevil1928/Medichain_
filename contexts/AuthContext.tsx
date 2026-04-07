@@ -24,8 +24,8 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const TOKEN_KEY = 'veridion_auth_token';
-const USER_KEY = 'veridion_auth_user';
+const TOKEN_KEY = 'medichain_auth_token';
+const USER_KEY = 'medichain_auth_user';
 
 function getStoredAuth(): { user: AuthUser | null; token: string | null } {
     if (typeof window === 'undefined') return { user: null, token: null };
@@ -48,7 +48,7 @@ function storeAuth(token: string, user: AuthUser) {
 function clearAuth() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-    localStorage.removeItem('veridion_wallet_auto_connect');
+    localStorage.removeItem('medichain_wallet_auto_connect');
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

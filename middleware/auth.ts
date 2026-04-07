@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'veridion-jwt-secret-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || 'medichain-jwt-secret-change-in-production';
 
 export interface AuthUser {
     id: string;

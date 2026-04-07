@@ -9,16 +9,22 @@ export async function POST(request: NextRequest) {
             batch_id,
             manufacturer_address,
             product_id, // Now coming from the frontend dropdown
+            product_category,
+            sku,
             quantity,
             manufacturing_date,
+            production_date,
             expiry_date,
             origin_location,
+            manufacturer_name,
             blockchain_tx,
             qr_code_hash
         } = body;
 
+        const prodDate = manufacturing_date || production_date;
+
         // Validate required fields
-        if (!batch_id || !manufacturer_address || !product_id || !quantity || !manufacturing_date) {
+        if (!batch_id || !manufacturer_address || !product_id || !quantity || !prodDate) {
             return NextResponse.json(
                 { error: 'Missing required fields' },
                 { status: 400 }
@@ -45,10 +51,15 @@ export async function POST(request: NextRequest) {
             console.warn('DB createBatch failed, proceeding in demo mode:', dbError.message);
             // Simulated batch object for demo continuity
             batch = {
-                batch_id, product_id, manufacturer_address, quantity,
-                production_date: manufacturing_date, expiry_date, origin_location,
+                batch_id, product_id, product_category, sku, manufacturer_name, manufacturer_address, quantity,
+                production_date: prodDate, expiry_date, origin_location,
                 status: 'CREATED', trust_score: 100, created_at: new Date().toISOString()
             };
+            
+            // Save to global in-memory cache so Verify can find it immediately
+            const globalObj = global as any;
+            if (!globalObj.DEMO_DB_MOCK) globalObj.DEMO_DB_MOCK = [];
+            globalObj.DEMO_DB_MOCK.push(batch);
         }
 
         // Log tracking event for creation

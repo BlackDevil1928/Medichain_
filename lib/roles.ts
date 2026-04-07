@@ -12,18 +12,18 @@ export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
 export const ROLE_LABELS: Record<UserRole, string> = {
     [USER_ROLES.MANUFACTURER]: 'Manufacturer',
     [USER_ROLES.DISTRIBUTOR]: 'Distributor',
-    [USER_ROLES.PHARMACY]: 'Vendor / Seller',
+    [USER_ROLES.PHARMACY]: 'Pharmacy',
     [USER_ROLES.HOSPITAL]: 'Hospital',
     [USER_ROLES.CUSTOMER]: 'Customer',
     [USER_ROLES.ADMIN]: 'Admin',
 };
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-    [USER_ROLES.MANUFACTURER]: 'Create batches and generate QR codes',
-    [USER_ROLES.DISTRIBUTOR]: 'Transfer batches in supply chain',
-    [USER_ROLES.PHARMACY]: 'Receive and manage inventory',
-    [USER_ROLES.HOSPITAL]: 'Bulk verify products via CSV',
-    [USER_ROLES.CUSTOMER]: 'Verify product authenticity',
+    [USER_ROLES.MANUFACTURER]: 'Create medicine batches and generate QR codes',
+    [USER_ROLES.DISTRIBUTOR]: 'Transfer medicine batches in supply chain',
+    [USER_ROLES.PHARMACY]: 'Receive and dispense medicines',
+    [USER_ROLES.HOSPITAL]: 'Bulk verify medicines via CSV',
+    [USER_ROLES.CUSTOMER]: 'Verify medicine authenticity',
     [USER_ROLES.ADMIN]: 'Full access to all portals and analytics',
 };
 

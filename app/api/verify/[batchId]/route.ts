@@ -184,11 +184,55 @@ export async function POST(
         // Resolve search ID to a batch ID (handles SHP-xxx, product names, etc.)
         const resolvedBatchId = resolveBatchId(searchId);
 
+        // Check global in-memory DB mock first (for batches created this session without a real DB)
+        const globalObj = global as any;
+        if (globalObj.DEMO_DB_MOCK && Array.isArray(globalObj.DEMO_DB_MOCK)) {
+            const memoryBatch = globalObj.DEMO_DB_MOCK.find((b: any) => b.batch_id === searchId || b.batch_id === resolvedBatchId);
+            if (memoryBatch) {
+                return NextResponse.json({
+                    success: true,
+                    batch: {
+                        batch_id: memoryBatch.batch_id,
+                        product_id: memoryBatch.product_id,
+                        product_name: memoryBatch.product_name || memoryBatch.product_id || 'Unknown',
+                        product_category: memoryBatch.product_category || 'Pharmaceutical',
+                        sku: memoryBatch.sku || 'N/A',
+                        quantity: memoryBatch.quantity || 1,
+                        origin_location: memoryBatch.origin_location || 'Manufacturing Plant',
+                        manufacturing_date: memoryBatch.production_date,
+                    },
+                    transfers: [
+                        {
+                            id: 'TRF-INIT',
+                            from_role: 'system',
+                            to_role: 'manufacturer',
+                            to_address: memoryBatch.manufacturer_address || '0x' + Math.random().toString(16).substring(2, 42),
+                            location: memoryBatch.origin_location || 'Manufacturing Plant',
+                            timestamp: memoryBatch.created_at || new Date().toISOString(),
+                            event_type: 'TRANSFERRED'
+                        }
+                    ],
+                    events: [],
+                    scans: [],
+                    verification: {
+                        status: 'genuine',
+                        trustScore: 99,
+                        warnings: [],
+                        isExpired: false,
+                        supplyChainComplete: false,
+                        scanCount: 1,
+                        anomalies: 0,
+                        duplicateScans: 0
+                    }
+                });
+            }
+        }
+
         if (!resolvedBatchId) {
             // Build helpful error message
             const availableProducts = DEMO_PRODUCTS.map(p => p.product_name).join(', ');
             return NextResponse.json({
-                error: `Product or batch "${searchId}" not found. Try searching by:\n• Product name: Galaxy Pro Max X1, Amoxicillin 500mg, etc.\n• Batch ID: BAT-ELEC-001, BAT-PHAR-001, BAT-FOOD-001\n• Shipment ID: SHP-001, SHP-002, SHP-003`
+                error: `Product or batch "${searchId}" not found. Try searching by:\n• Medicine name: Paracetamol 500mg, Amoxicillin 250mg, etc.\n• Batch ID: BAT-MED-001, BAT-MED-005, BAT-MED-008\n• Shipment ID: SHP-001, SHP-002, SHP-003`
             }, { status: 404 });
         }
 

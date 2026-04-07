@@ -18,21 +18,26 @@ const TrackingMap = lazy(() =>
     import('@/components/features/TrackingMap').then(mod => ({ default: mod.TrackingMap }))
 );
 
-// Geo coordinates
+// Geo coordinates — India only
 const LOCATION_COORDS: Record<string, { lat: number; lng: number }> = {
-    'Mumbai': { lat: 19.076, lng: 72.8777 }, 'Shenzhen': { lat: 22.5431, lng: 114.0579 },
-    'Dubai': { lat: 25.2048, lng: 55.2708 }, 'New York': { lat: 40.7128, lng: -74.0060 },
-    'London': { lat: 51.5074, lng: -0.1278 }, 'Singapore': { lat: 1.3521, lng: 103.8198 },
-    'Delhi': { lat: 28.7041, lng: 77.1025 }, 'New Delhi': { lat: 28.7041, lng: 77.1025 },
-    'Bangalore': { lat: 12.9716, lng: 77.5946 }, 'Chennai': { lat: 13.0827, lng: 80.2707 },
-    'Rotterdam': { lat: 51.9244, lng: 4.4777 }, 'Paris': { lat: 48.8566, lng: 2.3522 },
-    'Frankfurt': { lat: 50.1109, lng: 8.6821 }, 'Dongguan': { lat: 23.0208, lng: 113.7518 },
-    'Hyderabad': { lat: 17.3850, lng: 78.4867 }, 'Darjeeling': { lat: 27.0410, lng: 88.2663 },
-    'Geneva': { lat: 46.2044, lng: 6.1432 }, 'Florence': { lat: 43.7696, lng: 11.2558 },
-    'Stuttgart': { lat: 48.7758, lng: 9.1829 }, 'Detroit': { lat: 42.3314, lng: -83.0458 },
-    'Chicago': { lat: 41.8781, lng: -87.6298 }, 'Basel': { lat: 47.5596, lng: 7.5886 },
-    'Crete': { lat: 35.2401, lng: 24.8093 }, 'Taipei': { lat: 25.0330, lng: 121.5654 },
-    'Brussels': { lat: 50.8503, lng: 4.3517 }, 'Lucknow': { lat: 26.8467, lng: 80.9462 },
+    'Mumbai': { lat: 19.076, lng: 72.8777 },
+    'Delhi': { lat: 28.7041, lng: 77.1025 },
+    'New Delhi': { lat: 28.7041, lng: 77.1025 },
+    'Bangalore': { lat: 12.9716, lng: 77.5946 },
+    'Chennai': { lat: 13.0827, lng: 80.2707 },
+    'Hyderabad': { lat: 17.3850, lng: 78.4867 },
+    'Pune': { lat: 18.5204, lng: 73.8567 },
+    'Ahmedabad': { lat: 23.0225, lng: 72.5714 },
+    'Kolkata': { lat: 22.5726, lng: 88.3639 },
+    'Lucknow': { lat: 26.8467, lng: 80.9462 },
+    'Jaipur': { lat: 26.9124, lng: 75.7873 },
+    'Chandigarh': { lat: 30.7333, lng: 76.7794 },
+    'Guwahati': { lat: 26.1445, lng: 91.7362 },
+    'Bhopal': { lat: 23.2599, lng: 77.4126 },
+    'Nagpur': { lat: 21.1458, lng: 79.0882 },
+    'Patna': { lat: 25.6093, lng: 85.1376 },
+    'Kochi': { lat: 9.9312, lng: 76.2673 },
+    'Darjeeling': { lat: 27.0410, lng: 88.2663 },
 };
 
 function findCoords(locationStr: string) {
@@ -300,7 +305,7 @@ export default function TrackingPage() {
         if (!data) return [];
         const locations: Array<{ lat: number; lng: number; label: string; role: string; timestamp: string; isActive: boolean }> = [];
 
-        const originCoords = findCoords(data.batch.origin_location || 'Shenzhen');
+        const originCoords = findCoords(data.batch.origin_location || 'Mumbai');
         locations.push({
             ...originCoords,
             label: `${data.batch.product_name} — ${data.batch.origin_location || 'Origin'}`,
@@ -350,7 +355,7 @@ export default function TrackingPage() {
         <DashboardShell>
             <PageHeader
                 title="Product Tracking"
-                description="Track products globally — search by product name, batch ID, or shipment ID"
+                description="Track medicines across India — search by medicine name, batch ID, or shipment ID"
                 icon={Globe}
             />
 
@@ -474,9 +479,7 @@ export default function TrackingPage() {
                         ← Back to all products
                     </button>
 
-                    <div className="grid grid-cols-1 gap-6">
-                        <TrackingMap locations={buildSingleProductJourney(data)} />
-                    </div>
+                    {/* Map already updates via activeMapLocations above */}
 
                     {/* Current Location & Key Metrics */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -502,8 +505,8 @@ export default function TrackingPage() {
                             Product Journey — {data.batch.product_name}
                         </h2>
 
-                        <div className="relative max-w-5xl mx-auto">
-                            <div className="flex items-center justify-between mb-8">
+                        <div className="relative max-w-5xl mx-auto overflow-x-auto overflow-y-hidden pb-4 mb-4 scrollbar-thin scrollbar-thumb-gray-700">
+                            <div className="flex items-center justify-between min-w-[600px] sm:min-w-0">
                                 {SUPPLY_CHAIN_STAGES.map((stage, i) => {
                                     const currentStage = getCurrentStage();
                                     const isCompleted = i <= currentStage;

@@ -8,10 +8,10 @@ export default function HowItWorksPage() {
             <section className="container mx-auto px-4 py-20 md:py-32">
                 <div className="max-w-4xl mx-auto text-center animate-fade-in">
                     <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                        How Veridion Works
+                        How MediChain Works
                     </h1>
                     <p className="text-xl md:text-2xl text-gray-600 leading-relaxed">
-                        A step-by-step journey through our blockchain-powered product verification system
+                        A step-by-step journey through our blockchain-powered medicine verification system
                     </p>
                 </div>
             </section>
@@ -19,7 +19,7 @@ export default function HowItWorksPage() {
             {/* Supply Chain Flow */}
             <section className="container mx-auto px-4 py-16">
                 <div className="max-w-6xl mx-auto">
-                    <h2 className="text-4xl font-bold text-center mb-16">The Complete Supply Chain Journey</h2>
+                    <h2 className="text-4xl font-bold text-center mb-16">The Complete Medicine Supply Chain Journey</h2>
 
                     {/* Step 1 */}
                     <div className="grid md:grid-cols-2 gap-12 items-center mb-20">
@@ -31,15 +31,15 @@ export default function HowItWorksPage() {
                                     </div>
                                     <Factory className="w-12 h-12" />
                                 </div>
-                                <h3 className="text-3xl font-bold mb-4">Manufacturer Creates Batch</h3>
+                                <h3 className="text-3xl font-bold mb-4">Manufacturer Creates Medicine Batch</h3>
                                 <ul className="space-y-3 text-blue-100">
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
-                                        <span>Manufacturer registers batch on blockchain with unique ID</span>
+                                        <span>Manufacturer registers medicine batch on blockchain with unique ID</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
-                                        <span>Records product name, quantity, manufacturing date, expiry date</span>
+                                        <span>Records drug name, dosage, quantity, manufacturing date, expiry date</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
@@ -153,11 +153,11 @@ export default function HowItWorksPage() {
                                     </div>
                                     <Building2 className="w-12 h-12" />
                                 </div>
-                                <h3 className="text-3xl font-bold mb-4">Vendor Receives</h3>
+                                <h3 className="text-3xl font-bold mb-4">Pharmacy Receives</h3>
                                 <ul className="space-y-3 text-green-100">
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
-                                        <span>Vendor receives batch from distributor</span>
+                                        <span>Pharmacy receives medicine batch from distributor</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
@@ -165,7 +165,7 @@ export default function HowItWorksPage() {
                                     </li>
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
-                                        <span>Batch is now ready for sale to customers</span>
+                                        <span>Medicine is now ready to be dispensed to patients</span>
                                     </li>
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
@@ -176,7 +176,7 @@ export default function HowItWorksPage() {
                         </div>
                         <div className="order-1 md:order-2">
                             <div className="bg-white p-8 rounded-2xl shadow-lg">
-                                <h4 className="text-xl font-bold mb-4 text-gray-800">Vendor Benefits</h4>
+                                <h4 className="text-xl font-bold mb-4 text-gray-800">Pharmacy Benefits</h4>
                                 <div className="space-y-4 text-gray-700">
                                     <p className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
@@ -188,7 +188,7 @@ export default function HowItWorksPage() {
                                     </p>
                                     <p className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
-                                        <span>Protect against liability from fake products</span>
+                                        <span>Protect against liability from fake medicines</span>
                                     </p>
                                     <p className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
@@ -209,7 +209,7 @@ export default function HowItWorksPage() {
                                         <div className="w-8 h-8 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold flex-shrink-0">
                                             1
                                         </div>
-                                        <p className="text-gray-700">Customer scans QR code with smartphone</p>
+                                        <p className="text-gray-700">Patient scans QR code with smartphone</p>
                                     </div>
                                     <div className="flex gap-3">
                                         <div className="w-8 h-8 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold flex-shrink-0">
@@ -240,7 +240,7 @@ export default function HowItWorksPage() {
                                     </div>
                                     <User className="w-12 h-12" />
                                 </div>
-                                <h3 className="text-3xl font-bold mb-4">Customer Verifies</h3>
+                                <h3 className="text-3xl font-bold mb-4">Patient Verifies</h3>
                                 <ul className="space-y-3 text-purple-100">
                                     <li className="flex items-start gap-2">
                                         <CheckCircle2 className="w-5 h-5 mt-1 flex-shrink-0" />
@@ -317,7 +317,7 @@ export default function HowItWorksPage() {
                             href="/verify"
                             className="px-8 py-4 bg-white text-blue-600 rounded-lg hover:shadow-xl transition-all hover:scale-105 font-semibold flex items-center justify-center gap-2"
                         >
-                            Verify a Product <ArrowRight className="w-5 h-5" />
+                            Verify a Medicine <ArrowRight className="w-5 h-5" />
                         </Link>
                         <Link
                             href="/manufacturer"

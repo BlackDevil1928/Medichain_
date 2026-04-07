@@ -11,6 +11,7 @@ import { QRCodeGenerator } from '@/components/QRCodeGenerator';
 import { Factory, Package, Plus, QrCode, Clock, CheckCircle, MapPin, Tag } from 'lucide-react';
 import { ethers } from 'ethers';
 import { DEMO_BATCHES, DEMO_PRODUCTS } from '@/utils/demo';
+import { MANUFACTURERS, MEDICINES } from '@/utils/indianMedicinesData';
 
 // Build demo batch rows for the table
 const PRODUCT_MAP: Record<string, typeof DEMO_PRODUCTS[0]> = {};
@@ -41,6 +42,35 @@ export default function CreateProductPage() {
         manufacturingLocation: '',
         manufacturerName: ''
     });
+
+    // Handle manufacturer selection
+    const handleManufacturerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const mfg = e.target.value;
+        setFormData(prev => ({ 
+            ...prev, 
+            manufacturerName: mfg, 
+            productName: '',  // Reset product when manufacturer changes
+            productCategory: '',
+            manufacturingLocation: ''
+        }));
+    };
+
+    // Handle medicine selection
+    const handleMedicineChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const medName = e.target.value;
+        const medData = MEDICINES.find((m: any) => m.medicineName === medName && m.manufacturer === formData.manufacturerName);
+        
+        setFormData(prev => ({
+            ...prev,
+            productName: medName,
+            productCategory: medData ? medData.category || '' : prev.productCategory,
+            manufacturingLocation: medData ? medData.location || '' : prev.manufacturingLocation,
+            sku: medData ? `SKU-${medName.substring(0,3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}` : prev.sku
+        }));
+    };
+
+    // Filtered medicines for the selected manufacturer
+    const availableMedicines = MEDICINES.filter((m: any) => m.manufacturer === formData.manufacturerName);
 
     const [createdBatchId, setCreatedBatchId] = useState<string | null>(null);
     const [lastProduct, setLastProduct] = useState<{ name: string; manufacturer: string; category: string; sku: string; origin: string } | null>(null);
@@ -75,7 +105,7 @@ export default function CreateProductPage() {
         setSuccess(false);
         setCreatedBatchId(null);
         try {
-            const batchId = `VRD-${Date.now()}`;
+            const batchId = `MED-${Date.now()}`;
 
             // Save to database
             const dbRes = await fetch('/api/batches/create', {
@@ -138,7 +168,7 @@ export default function CreateProductPage() {
             fetchBatches();
         } catch (err: any) {
             // If DB is unavailable, still generate QR
-            const batchId = `VRD-${Date.now()}`;
+            const batchId = `MED-${Date.now()}`;
             setCreatedBatchId(batchId);
             setLastProduct({ name: formData.productName, manufacturer: formData.manufacturerName, category: formData.productCategory, sku: formData.sku, origin: formData.manufacturingLocation });
 
@@ -191,16 +221,30 @@ export default function CreateProductPage() {
                     </div>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
+                            <div className="sm:col-span-2">
+                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Factory className="w-3.5 h-3.5" /> Manufacturer Name *</label>
+                                <select value={formData.manufacturerName} onChange={handleManufacturerChange} required
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all appearance-none cursor-pointer">
+                                    <option value="" disabled>Select Manufacturer</option>
+                                    {MANUFACTURERS.map((mfg: string, idx: number) => (
+                                        <option key={idx} value={mfg}>{mfg}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="sm:col-span-2">
                                 <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Tag className="w-3.5 h-3.5" /> Product Name *</label>
-                                <input type="text" value={formData.productName} onChange={e => setFormData({ ...formData, productName: e.target.value })}
-                                    placeholder="e.g., Galaxy Pro Max X1" required
-                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
+                                <select value={formData.productName} onChange={handleMedicineChange} required disabled={!formData.manufacturerName}
+                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <option value="" disabled>{formData.manufacturerName ? 'Select Medicine' : 'Select Manufacturer First'}</option>
+                                    {availableMedicines.map((med: any, idx: number) => (
+                                        <option key={idx} value={med.medicineName}>{med.medicineName} ({med.salt} - {med.form})</option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Product Category *</label>
                                 <input type="text" value={formData.productCategory} onChange={e => setFormData({ ...formData, productCategory: e.target.value })}
-                                    placeholder="e.g., Electronics, Food, etc." required
+                                    placeholder="e.g., Antibiotic, Analgesic, etc." required
                                     className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
                             </div>
                             <div>
@@ -217,15 +261,10 @@ export default function CreateProductPage() {
                             <div>
                                 <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> Manufacturing Location *</label>
                                 <input type="text" value={formData.manufacturingLocation} onChange={e => setFormData({ ...formData, manufacturingLocation: e.target.value })}
-                                    placeholder="e.g., Shenzhen, China" required
+                                    placeholder="e.g., Mumbai, India" required
                                     className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
                             </div>
-                            <div>
-                                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1.5"><Factory className="w-3.5 h-3.5" /> Manufacturer Name *</label>
-                                <input type="text" value={formData.manufacturerName} onChange={e => setFormData({ ...formData, manufacturerName: e.target.value })}
-                                    placeholder="e.g., TechNova Solutions" required
-                                    className="w-full px-3.5 py-2.5 bg-gray-900/60 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-600 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all" />
-                            </div>
+
                         </div>
 
                         {error && <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">{error}</div>}
@@ -281,7 +320,23 @@ export default function CreateProductPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-700/20">
                                 {batches.map((batch: any) => (
-                                    <tr key={batch.id || batch.batch_id} className="hover:bg-gray-700/20 transition-colors">
+                                    <tr 
+                                        key={batch.id || batch.batch_id} 
+                                        className="hover:bg-gray-700/40 transition-colors cursor-pointer"
+                                        onClick={() => {
+                                            setCreatedBatchId(batch.batch_id);
+                                            setLastProduct({
+                                                name: batch.product_name || '',
+                                                manufacturer: batch.manufacturer_name || batch.manufacturer || 'Unknown Manufacturer',
+                                                category: batch.product_category || '',
+                                                sku: batch.sku || '',
+                                                origin: batch.origin_location || ''
+                                            });
+                                            // Scroll back up to the QR code area smoothly
+                                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                                        }}
+                                        title="Click to view QR Code"
+                                    >
                                         <td className="px-6 py-3.5 text-sm font-mono text-emerald-400">{batch.batch_id}</td>
                                         <td className="px-6 py-3.5 text-sm text-gray-300">{batch.product_name}</td>
                                         <td className="px-6 py-3.5 text-sm text-gray-400 hidden sm:table-cell">{batch.product_category || '—'}</td>

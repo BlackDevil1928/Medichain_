@@ -30,7 +30,8 @@ function MapBounds({ locations }: { locations: MapLocation[] }) {
 export function TrackingMap({ locations }: TrackingMapProps) {
     if (locations.length === 0) return null;
 
-    const centerContent: [number, number] = [locations[0].lat, locations[0].lng];
+    // Default center: India
+    const INDIA_CENTER: [number, number] = [22.5937, 78.9629];
 
     const getIcon = (isActive: boolean) => {
         const iconColor = isActive ? '#10b981' : '#6366f1';
@@ -54,15 +55,14 @@ export function TrackingMap({ locations }: TrackingMapProps) {
     return (
         <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 overflow-hidden relative z-0">
             <div className="px-6 py-4 border-b border-gray-700/50 flex items-center justify-between">
-                <h2 className="text-base font-semibold text-gray-200">🌍 Global Shipment Map</h2>
+                <h2 className="text-base font-semibold text-gray-200">🇮🇳 India Medicine Shipment Map</h2>
                 <div className="flex gap-4">
                     <span className="flex items-center gap-2 text-xs font-medium text-gray-400"><div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></div> Active</span>
                     <span className="flex items-center gap-2 text-xs font-medium text-gray-400"><div className="w-2.5 h-2.5 rounded-full bg-indigo-500"></div> Previous</span>
                 </div>
             </div>
             <div className="w-full h-[450px]">
-                <MapContainer center={centerContent} zoom={3} scrollWheelZoom={true} style={{ height: '100%', width: '100%', zIndex: 10 }}>
-                    {/* LIGHT THEME — CartoDB Positron */}
+                <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom={true} style={{ height: '100%', width: '100%', zIndex: 10 }}>
                     <TileLayer
                         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
                         url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
@@ -97,7 +97,6 @@ export function TrackingMap({ locations }: TrackingMapProps) {
                     <MapBounds locations={locations} />
                 </MapContainer>
             </div>
-            {/* Global style for leaflet popups */}
             <style jsx global>{`
                 .leaflet-popup-content-wrapper {
                     border-radius: 12px;

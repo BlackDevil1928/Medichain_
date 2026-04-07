@@ -5,10 +5,10 @@ import { usePathname } from 'next/navigation';
 import {
     LayoutDashboard, Plus, ArrowLeftRight, Package, QrCode,
     BarChart3, ScanLine, Settings, Shield, ChevronLeft, ChevronRight,
-    LogOut, UserCircle, Building, MapPin
+    LogOut, MapPin
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { USER_ROLES, ROLE_LABELS } from '@/lib/roles';
+import { USER_ROLES, ROLE_LABELS, UserRole } from '@/lib/roles';
 
 interface NavItemProps {
     href: string;
@@ -16,10 +16,9 @@ interface NavItemProps {
     label: string;
     collapsed: boolean;
     active: boolean;
-    color?: string;
 }
 
-function NavItem({ href, icon: Icon, label, collapsed, active, color }: NavItemProps) {
+function NavItem({ href, icon: Icon, label, collapsed, active }: NavItemProps) {
     return (
         <Link
             href={href}
@@ -38,6 +37,19 @@ function NavItem({ href, icon: Icon, label, collapsed, active, color }: NavItemP
     );
 }
 
+// Define which nav items each role can access
+const ALL_NAV_ITEMS = [
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', roles: 'all' as const },
+    { href: '/manufacturer', icon: Plus, label: 'Create', roles: [USER_ROLES.MANUFACTURER, USER_ROLES.ADMIN] },
+    { href: '/distributor', icon: ArrowLeftRight, label: 'Transfers', roles: [USER_ROLES.DISTRIBUTOR, USER_ROLES.ADMIN] },
+    { href: '/tracking', icon: MapPin, label: 'Live Tracking', roles: [USER_ROLES.MANUFACTURER, USER_ROLES.DISTRIBUTOR, USER_ROLES.ADMIN] },
+    { href: '/verify', icon: QrCode, label: 'Verify Medicine', roles: 'all' as const },
+    { href: '/inventory', icon: Package, label: 'Inventory', roles: [USER_ROLES.MANUFACTURER, USER_ROLES.DISTRIBUTOR, USER_ROLES.PHARMACY, USER_ROLES.ADMIN] },
+    { href: '/analytics', icon: BarChart3, label: 'Analytics', roles: [USER_ROLES.MANUFACTURER, USER_ROLES.ADMIN] },
+    { href: '/hospital/bulk-verify', icon: ScanLine, label: 'Bulk Verify', roles: [USER_ROLES.HOSPITAL, USER_ROLES.ADMIN] },
+    { href: '/admin', icon: Settings, label: 'Admin', roles: [USER_ROLES.ADMIN] },
+];
+
 interface SidebarProps {
     collapsed: boolean;
     onToggle: () => void;
@@ -47,16 +59,12 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
     const pathname = usePathname();
     const { user, userRole, logout } = useAuth();
 
-    const navItems = [
-        { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { href: '/manufacturer', icon: Plus, label: 'Create' },
-        { href: '/distributor', icon: ArrowLeftRight, label: 'Transfers' },
-        { href: '/tracking', icon: MapPin, label: 'Live Tracking' },
-        { href: '/verify', icon: QrCode, label: 'Verify Product' },
-        { href: '/analytics', icon: BarChart3, label: 'Analytics' },
-        { href: '/hospital/bulk-verify', icon: ScanLine, label: 'Bulk Verify' },
-        { href: '/admin', icon: Settings, label: 'Admin' },
-    ];
+    // Filter nav items based on user role
+    const navItems = ALL_NAV_ITEMS.filter(item => {
+        if (item.roles === 'all') return true;
+        if (!userRole) return true; // Show all if no role (fallback)
+        return (item.roles as readonly string[]).includes(userRole);
+    });
 
     return (
         <aside
@@ -69,7 +77,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 <Shield className="w-8 h-8 text-emerald-400 flex-shrink-0" />
                 {!collapsed && (
                     <span className="text-lg font-bold bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
-                        Veridion
+                        MediChain
                     </span>
                 )}
             </div>
@@ -79,7 +87,9 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 {navItems.map((item) => (
                     <NavItem
                         key={item.href}
-                        {...item}
+                        href={item.href}
+                        icon={item.icon}
+                        label={item.label}
                         collapsed={collapsed}
                         active={pathname === item.href || pathname.startsWith(item.href + '/')}
                     />

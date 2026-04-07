@@ -13,9 +13,9 @@ import {
     LayoutDashboard, Package, ArrowLeftRight, ShieldCheck, AlertTriangle,
     Clock, ArrowRight, Activity, Bell, FileText
 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import {
-    DEMO_BATCHES, DEMO_ALERTS, DEMO_TRANSFERS, DEMO_KPI_METRICS,
+    DEMO_BATCHES, DEMO_ALERTS, DEMO_TRANSFERS, DEMO_PRODUCTS,
     ANALYTICS_TRANSFER_VOLUME
 } from '@/utils/demo';
 
@@ -29,40 +29,9 @@ interface DashboardStats {
     alerts: any[];
 }
 
-// Map demo transfer volume to chart-friendly format
-const chartData = ANALYTICS_TRANSFER_VOLUME.map(d => ({
-    name: new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' }),
-    volume: d.volume,
-}));
-
-// Map demo batches to table-friendly format
-const demoBatchRows = DEMO_BATCHES.filter(b => b.status !== 'Flagged').slice(0, 7).map(b => {
-    const product = (await_import_products())[b.product_id];
-    return {
-        batch_id: b.batch_id,
-        product_name: product || b.product_id,
-        status: b.status === 'Delivered' ? 'DELIVERED' : b.status === 'In Transit' ? 'IN_TRANSIT' : b.status === 'Processing' ? 'CREATED' : 'IN_TRANSIT',
-        production_date: b.production_date,
-    };
-});
-
-function await_import_products(): Record<string, string> {
-    // Simple lookup from demo products
-    return {
-        'PRD-001': 'Galaxy Pro Max X1',
-        'PRD-002': 'NovaPods Ultra',
-        'PRD-003': 'SmartWatch Series 9',
-        'PRD-004': 'Amoxicillin 500mg',
-        'PRD-005': 'InsulinPen FlexiDose',
-        'PRD-006': 'Organic Darjeeling Tea',
-        'PRD-007': 'Cold-Pressed Olive Oil',
-        'PRD-008': 'Swiss Chronograph Royal',
-        'PRD-009': 'Heritage Leather Satchel',
-        'PRD-010': 'Turbo Brake Disc Set',
-        'PRD-011': 'HyperSpark Ignition Coil',
-        'PRD-012': 'Vitamin D3 Gummies',
-    };
-}
+// Product name lookup
+const PRODUCT_MAP: Record<string, string> = {};
+DEMO_PRODUCTS.forEach(p => { PRODUCT_MAP[p.id] = p.product_name; });
 
 export default function Dashboard() {
     const { user, userRole } = useAuth();
@@ -71,10 +40,31 @@ export default function Dashboard() {
         totalBatches: 0, inTransit: 0, delivered: 0, flagged: 0, pendingAction: 0, recentTransfers: [], alerts: []
     });
     const [loading, setLoading] = useState(true);
+    const [chartData, setChartData] = useState<any[]>([]);
 
     useEffect(() => {
         fetchStats();
+        buildChartData();
     }, []);
+
+    const buildChartData = () => {
+        // Merge demo + user products for chart
+        const baseData = ANALYTICS_TRANSFER_VOLUME.slice(-7).map(d => ({
+            name: new Date(d.date).toLocaleDateString('en-IN', { weekday: 'short' }),
+            shipments: d.volume,
+        }));
+
+        // Add user-created products count bump
+        if (typeof window !== 'undefined') {
+            try {
+                const stored = JSON.parse(localStorage.getItem('user_products') || '[]');
+                if (stored.length > 0 && baseData.length > 0) {
+                    baseData[baseData.length - 1].shipments += stored.length;
+                }
+            } catch { }
+        }
+        setChartData(baseData);
+    };
 
     const fetchStats = async () => {
         try {
@@ -95,24 +85,22 @@ export default function Dashboard() {
                     recentTransfers: arr.slice(0, 7),
                     alerts: alertsData.events ? alertsData.events.slice(0, 4) : [],
                 });
+                setLoading(false);
                 return;
             }
         } catch (e) {
-            console.log('API unavailable, using demo data');
+            console.log('API unavailable, using local data');
         }
 
-        // Fallback to demo data
+        // Fallback: merge demo + localStorage data
         useDemoData();
     };
 
     const useDemoData = () => {
-        const productNames = await_import_products();
-
         let combinedBatchesSource = [...DEMO_BATCHES];
         if (typeof window !== 'undefined') {
             try {
                 const stored = JSON.parse(localStorage.getItem('user_products') || '[]');
-                // Assuming 'stored' items are also batch-like objects
                 combinedBatchesSource = [...stored, ...combinedBatchesSource];
             } catch { }
         }
@@ -121,7 +109,7 @@ export default function Dashboard() {
             .filter(b => b.status !== 'Flagged')
             .slice(0, 7)
             .map((b: any) => {
-                const name = productNames[b.product_id] || b.product_name || b.name || b.product_id;
+                const name = PRODUCT_MAP[b.product_id] || b.product_name || b.name || b.product_id;
                 return {
                     batch_id: b.batch_id,
                     product_name: name,
@@ -153,26 +141,29 @@ export default function Dashboard() {
         color: i === 0 ? 'blue' : i === 1 ? 'emerald' : 'amber',
     }));
 
+    // Dynamic title based on role
+    const dashboardTitle = user?.full_name
+        ? `${user.full_name}'s Dashboard`
+        : 'Control Tower';
+    const dashboardDesc = userRole
+        ? `${ROLE_LABELS[userRole]} View — MediChain Medicine Supply Chain`
+        : 'MediChain Medicine Supply Chain Overview';
+
     return (
         <DashboardShell>
             <div className="flex flex-col gap-6 w-full">
                 <PageHeader
-                    title={`Control Tower`}
-                    description={userRole ? `${ROLE_LABELS[userRole]} View` : 'Veridion Supply Chain Overview'}
+                    title={dashboardTitle}
+                    description={dashboardDesc}
                     icon={LayoutDashboard}
                     actions={
                         <div className="flex items-center gap-3">
-                            {isConnected ? (
+                            {isConnected && (
                                 <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
                                     <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
                                     <span className="text-xs font-mono text-emerald-400 hidden sm:block">
                                         {account?.slice(0, 6)}...{account?.slice(-4)}
                                     </span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
-                                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                                    <span className="text-xs font-mono text-emerald-400">Demo Mode</span>
                                 </div>
                             )}
                         </div>
@@ -180,7 +171,7 @@ export default function Dashboard() {
                 />
 
                 {/* KPI Metrics */}
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
                     <MetricCard icon={Package} label="Total Tracked" value={loading ? '—' : stats.totalBatches} color="blue" />
                     <MetricCard icon={ArrowLeftRight} label="Active Shipments" value={loading ? '—' : stats.inTransit} color="emerald" />
                     <MetricCard icon={ShieldCheck} label="Verified Delivered" value={loading ? '—' : stats.delivered} color="emerald" />
@@ -190,26 +181,26 @@ export default function Dashboard() {
 
                 {/* Main Visualizations Row */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {/* Transfer Volume Chart */}
+                    {/* Medicine Shipment Activity Bar Chart */}
                     <div className="lg:col-span-8 bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-700/50 p-6 flex flex-col">
                         <div className="flex justify-between items-center mb-6">
                             <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2">
                                 <Activity className="w-5 h-5 text-blue-400" />
-                                Global Transfer Volume
+                                Medicine Shipment Activity
                             </h3>
                         </div>
                         <div className="flex-1 w-full h-[300px]">
                             <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={chartData}>
+                                <BarChart data={chartData}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.5} />
                                     <XAxis dataKey="name" stroke="#9CA3AF" fontSize={12} tickLine={false} axisLine={false} />
                                     <YAxis stroke="#9CA3AF" fontSize={12} tickLine={false} axisLine={false} />
                                     <Tooltip
-                                        contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#F3F4F6' }}
+                                        contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#F3F4F6', borderRadius: '8px' }}
                                         itemStyle={{ color: '#60A5FA' }}
                                     />
-                                    <Line type="monotone" dataKey="volume" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6, stroke: '#60A5FA', strokeWidth: 2 }} />
-                                </LineChart>
+                                    <Bar dataKey="shipments" name="Shipments" fill="#3B82F6" radius={[6, 6, 0, 0]} />
+                                </BarChart>
                             </ResponsiveContainer>
                         </div>
                     </div>
@@ -251,7 +242,7 @@ export default function Dashboard() {
                         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-700/50">
                             <h3 className="text-lg font-semibold text-gray-200 flex items-center gap-2">
                                 <FileText className="w-5 h-5 text-emerald-400" />
-                                Live Shipment Tracker
+                                Live Medicine Tracker
                             </h3>
                             <Link href="/analytics" className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors">View All</Link>
                         </div>
@@ -260,7 +251,7 @@ export default function Dashboard() {
                                 <thead>
                                     <tr className="bg-gray-800/30 text-gray-400 text-xs uppercase tracking-wider">
                                         <th className="px-6 py-3 font-medium">Batch ID</th>
-                                        <th className="px-6 py-3 font-medium">Product Name</th>
+                                        <th className="px-6 py-3 font-medium">Medicine Name</th>
                                         <th className="px-6 py-3 font-medium">Status</th>
                                         <th className="px-6 py-3 font-medium hidden md:table-cell">Production Date</th>
                                         <th className="px-6 py-3 font-medium text-right">Action</th>

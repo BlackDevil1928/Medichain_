@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
     Shield, ArrowRight, QrCode, MapPin, BarChart3, Package,
     Truck, Building2, ChevronRight, CheckCircle, Globe, Lock,
-    Zap, Eye, Layers, Cpu
+    Zap, Eye, Layers, Cpu, Pill, Heart, Activity, Stethoscope
 } from 'lucide-react';
 
 export default function LandingPage() {
@@ -15,42 +15,42 @@ export default function LandingPage() {
         {
             icon: Shield,
             title: 'Blockchain Verified',
-            description: 'Every product is tracked on an immutable blockchain ledger ensuring zero tampering.',
+            description: 'Every medicine batch is tracked on an immutable blockchain ledger ensuring zero tampering.',
             color: 'from-emerald-500 to-teal-500',
         },
         {
             icon: QrCode,
             title: 'Instant QR Verification',
-            description: 'Scan any product QR code to instantly verify authenticity and view its full journey.',
+            description: 'Scan any medicine QR code to instantly verify authenticity and view its full journey.',
             color: 'from-blue-500 to-cyan-500',
         },
         {
             icon: MapPin,
             title: 'Live Supply Chain Tracking',
-            description: 'Track products in real time across the entire supply chain with interactive maps.',
+            description: 'Track medicines in real time from manufacturer to pharmacy with interactive maps.',
             color: 'from-purple-500 to-pink-500',
         },
         {
             icon: Eye,
             title: 'Counterfeit Detection',
-            description: 'AI-powered anomaly detection and trust scoring to flag suspicious supply chain activity.',
+            description: 'AI-powered anomaly detection and trust scoring to flag suspicious pharmaceutical activity.',
             color: 'from-amber-500 to-orange-500',
         },
     ];
 
-    const industries = [
-        { icon: Cpu, label: 'Electronics', count: '2.4M+' },
-        { icon: Package, label: 'Pharmaceuticals', count: '8.1M+' },
-        { icon: Layers, label: 'Food & Beverages', count: '5.7M+' },
-        { icon: Globe, label: 'Luxury Goods', count: '1.2M+' },
-        { icon: Truck, label: 'Automotive', count: '3.5M+' },
-        { icon: Building2, label: 'Logistics', count: '6.8M+' },
+    const stats = [
+        { icon: Pill, label: 'Medicine Batches Tracked', count: '8.1M+' },
+        { icon: Building2, label: 'Pharmacies Connected', count: '12K+' },
+        { icon: Activity, label: 'Counterfeits Blocked', count: '45K+' },
+        { icon: Heart, label: 'Patients Protected', count: '2.3M+' },
+        { icon: Stethoscope, label: 'Hospitals Onboarded', count: '1.8K+' },
+        { icon: Truck, label: 'Distributors Verified', count: '3.2K+' },
     ];
 
     const steps = [
-        { step: '01', title: 'Register Product', desc: 'Producer registers a product batch with details, generating a unique blockchain entry and QR code.' },
-        { step: '02', title: 'Track Movement', desc: 'Every transfer — warehouse, logistics, vendor — is recorded on-chain with timestamps and locations.' },
-        { step: '03', title: 'Verify Authenticity', desc: 'Anyone scans the QR code to see the full supply chain journey and trust score instantly.' },
+        { step: '01', title: 'Register Medicine Batch', desc: 'Manufacturer registers a medicine batch with drug name, dosage, expiry, and composition — generating a unique blockchain entry and QR code.' },
+        { step: '02', title: 'Track Distribution', desc: 'Every transfer — warehouse, logistics, pharmacy — is recorded on-chain with timestamps and locations for full traceability.' },
+        { step: '03', title: 'Verify at Pharmacy', desc: 'Patients or pharmacists scan the QR code to see the full supply chain journey and trust score instantly.' },
     ];
 
     return (
@@ -61,29 +61,21 @@ export default function LandingPage() {
                     <Link href="/" className="flex items-center gap-2.5">
                         <Shield className="w-8 h-8 text-emerald-400" />
                         <span className="text-xl font-bold bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
-                            Veridion
+                            MediChain
                         </span>
                     </Link>
                     <div className="hidden md:flex items-center gap-8">
                         <a href="#features" className="text-sm text-gray-400 hover:text-gray-200 transition-colors">Features</a>
                         <a href="#how-it-works" className="text-sm text-gray-400 hover:text-gray-200 transition-colors">How it Works</a>
-                        <a href="#industries" className="text-sm text-gray-400 hover:text-gray-200 transition-colors">Industries</a>
+                        <a href="#impact" className="text-sm text-gray-400 hover:text-gray-200 transition-colors">Impact</a>
                     </div>
                     <div className="flex items-center gap-3">
-                        {user ? (
-                            <Link href="/dashboard" className="px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-500 transition-colors">
-                                Dashboard
-                            </Link>
-                        ) : (
-                            <>
-                                <Link href="/login" className="px-4 py-2 text-gray-300 text-sm font-medium hover:text-white transition-colors">
-                                    Login
-                                </Link>
-                                <Link href="/signup" className="px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-500 transition-colors">
-                                    Get Started
-                                </Link>
-                            </>
-                        )}
+                        <Link href="/login" className="px-4 py-2 text-gray-300 text-sm font-medium hover:text-white transition-colors">
+                            Sign In
+                        </Link>
+                        <Link href="/signup" className="px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-500 transition-colors">
+                            Sign Up
+                        </Link>
                     </div>
                 </div>
             </nav>
@@ -97,22 +89,22 @@ export default function LandingPage() {
                 <div className="max-w-7xl mx-auto px-6 text-center relative z-10">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full mb-8">
                         <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-xs font-medium text-emerald-400">Blockchain-Powered Verification</span>
+                        <span className="text-xs font-medium text-emerald-400">Blockchain-Powered Medicine Verification</span>
                     </div>
 
                     <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1]">
                         <span className="bg-gradient-to-b from-white to-gray-400 bg-clip-text text-transparent">
-                            Trust the Origin.
+                            Secure Every Medicine.
                         </span>
                         <br />
                         <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">
-                            Track the Journey.
+                            Protect Every Patient.
                         </span>
                     </h1>
 
                     <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-                        Veridion is a universal product supply chain verification platform.
-                        Track any product — electronics, pharmaceuticals, food, luxury goods — from origin to shelf.
+                        MediChain is a blockchain-powered medicine supply chain verification platform.
+                        Track every drug — from manufacturer to pharmacy — ensuring patients receive only genuine medicines.
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -123,14 +115,14 @@ export default function LandingPage() {
                         </Link>
                         <Link href="/verify"
                             className="px-8 py-3.5 bg-gray-800/60 border border-gray-700 text-gray-200 rounded-xl text-base font-medium hover:bg-gray-800 transition-all flex items-center gap-2">
-                            <QrCode className="w-4 h-4" /> Verify a Product
+                            <QrCode className="w-4 h-4" /> Verify a Medicine
                         </Link>
                     </div>
 
                     {/* Stats bar */}
                     <div className="mt-16 flex flex-wrap items-center justify-center gap-8 md:gap-16">
                         {[
-                            { value: '27M+', label: 'Products Tracked' },
+                            { value: '8.1M+', label: 'Medicines Tracked' },
                             { value: '180+', label: 'Countries' },
                             { value: '99.7%', label: 'Accuracy' },
                             { value: '<2s', label: 'Verification Time' },
@@ -149,7 +141,7 @@ export default function LandingPage() {
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Built for Complete Trust</h2>
-                        <p className="text-gray-400 max-w-xl mx-auto">Every step in the supply chain is verified, timestamped, and immutable.</p>
+                        <p className="text-gray-400 max-w-xl mx-auto">Every step in the pharmaceutical supply chain is verified, timestamped, and immutable.</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -174,8 +166,8 @@ export default function LandingPage() {
             <section id="how-it-works" className="py-20 border-t border-gray-800/50 bg-gray-900/30">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">How Veridion Works</h2>
-                        <p className="text-gray-400 max-w-xl mx-auto">Three simple steps to build an unbreakable chain of trust.</p>
+                        <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">How MediChain Works</h2>
+                        <p className="text-gray-400 max-w-xl mx-auto">Three simple steps to build an unbreakable chain of trust for medicines.</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -190,23 +182,23 @@ export default function LandingPage() {
                 </div>
             </section>
 
-            {/* Industries */}
-            <section id="industries" className="py-20 border-t border-gray-800/50">
+            {/* Impact / Stats */}
+            <section id="impact" className="py-20 border-t border-gray-800/50">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Built for Every Industry</h2>
-                        <p className="text-gray-400 max-w-xl mx-auto">One platform. Every product. Complete supply chain visibility.</p>
+                        <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Fighting Counterfeit Medicines</h2>
+                        <p className="text-gray-400 max-w-xl mx-auto">One platform. Every medicine. Complete pharmaceutical supply chain visibility.</p>
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                        {industries.map((ind) => {
+                        {stats.map((ind) => {
                             const Icon = ind.icon;
                             return (
                                 <div key={ind.label}
                                     className="group p-5 bg-gray-900/50 border border-gray-800 rounded-xl text-center hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-all">
                                     <Icon className="w-8 h-8 text-gray-500 group-hover:text-emerald-400 transition-colors mx-auto mb-3" />
                                     <p className="text-sm font-semibold text-gray-200 mb-1">{ind.label}</p>
-                                    <p className="text-xs text-emerald-400/70">{ind.count} tracked</p>
+                                    <p className="text-xs text-emerald-400/70">{ind.count}</p>
                                 </div>
                             );
                         })}
@@ -217,9 +209,9 @@ export default function LandingPage() {
             {/* CTA */}
             <section className="py-20 border-t border-gray-800/50">
                 <div className="max-w-4xl mx-auto px-6 text-center">
-                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Ready to Secure Your Supply Chain?</h2>
+                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Ready to Secure Your Medicine Supply Chain?</h2>
                     <p className="text-gray-400 max-w-xl mx-auto mb-8">
-                        Join producers, logistics partners, and vendors already using Veridion to build unbreakable trust.
+                        Join manufacturers, distributors, and pharmacies already using MediChain to protect patients worldwide.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <Link href="/signup"
@@ -229,7 +221,7 @@ export default function LandingPage() {
                         </Link>
                         <Link href="/verify"
                             className="px-8 py-3.5 bg-gray-800/60 border border-gray-700 text-gray-200 rounded-xl text-base font-medium hover:bg-gray-800 transition-all">
-                            Try Product Verification
+                            Try Medicine Verification
                         </Link>
                     </div>
                 </div>
@@ -240,10 +232,10 @@ export default function LandingPage() {
                 <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-2.5">
                         <Shield className="w-5 h-5 text-emerald-400" />
-                        <span className="text-sm font-bold text-gray-400">Veridion</span>
-                        <span className="text-xs text-gray-600">— Trust the Origin. Track the Journey.</span>
+                        <span className="text-sm font-bold text-gray-400">MediChain</span>
+                        <span className="text-xs text-gray-600">— Secure Every Medicine. Protect Every Patient.</span>
                     </div>
-                    <p className="text-xs text-gray-600">© 2025 Veridion. All rights reserved.</p>
+                    <p className="text-xs text-gray-600">© 2025 MediChain. All rights reserved.</p>
                 </div>
             </footer>
         </div>

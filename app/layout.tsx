@@ -1,19 +1,20 @@
 import type { Metadata } from 'next'
-import { Inter, Geist } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import './globals.css'
 import './mobile-fixes.css'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { WalletProvider } from '@/contexts/WalletContext'
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({
+    subsets: ['latin'],
+    variable: '--font-sans',
+})
 
 export const metadata: Metadata = {
-    title: 'Veridion — Trust the Origin. Track the Journey.',
-    description: 'Blockchain-powered product supply chain verification platform. Track any product from origin to shelf.',
-    keywords: ['blockchain', 'supply chain', 'product tracking', 'verification', 'counterfeit prevention', 'veridion'],
+    title: 'MediChain — Secure Every Medicine. Protect Every Patient.',
+    description: 'Blockchain-powered medicine supply chain verification platform. Track every drug from manufacturer to pharmacy.',
+    keywords: ['blockchain', 'medicine supply chain', 'pharmaceutical tracking', 'drug verification', 'counterfeit prevention', 'medichain'],
 }
 
 export default function RootLayout({
@@ -22,7 +23,7 @@ export default function RootLayout({
     children: React.ReactNode
 }) {
     return (
-        <html lang="en" className={cn("dark", "font-sans", geist.variable)}>
+        <html lang="en" className={cn("dark", inter.variable)}>
             <body className={inter.className}>
                 <AuthProvider>
                     <WalletProvider>

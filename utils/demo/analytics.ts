@@ -6,21 +6,21 @@ export const DEMO_ALERTS = [
     {
         alert_id: 'ALT-001',
         alert_type: 'Suspicious Transfer',
-        description: 'Batch BAT-FOOD-004-SUS transferred from unregistered origin to unknown vendor. Blockchain hash mismatch detected.',
+        description: 'Batch BAT-MED-SUS-001 transferred from unregistered origin to unknown vendor. Blockchain hash mismatch detected.',
         severity: 'Critical',
         timestamp: '2026-03-01T03:12:00Z',
     },
     {
         alert_id: 'ALT-002',
         alert_type: 'Duplicate QR Scan',
-        description: 'QR code for Galaxy Pro Max X1 (BAT-ELEC-001) scanned from unauthorized location Lucknow — possible counterfeit.',
+        description: 'QR code for Paracetamol 500mg (BAT-MED-001) scanned from unauthorized location Lucknow — possible counterfeit.',
         severity: 'High',
         timestamp: '2026-03-05T22:10:00Z',
     },
     {
         alert_id: 'ALT-003',
         alert_type: 'Missing Supply Chain Stage',
-        description: 'Heritage Leather Satchel (BAT-LUX-002) scanned by customer in Brussels, but batch has not reached retailer stage.',
+        description: 'Ciprofloxacin 500mg (BAT-MED-013) scanned by patient in Kolkata, but batch has not reached pharmacy stage.',
         severity: 'High',
         timestamp: '2026-03-08T20:15:00Z',
     },
@@ -34,35 +34,35 @@ export const DEMO_ALERTS = [
     {
         alert_id: 'ALT-005',
         alert_type: 'Temperature Excursion',
-        description: 'InsulinPen FlexiDose (BAT-PHAR-003) cold chain temperature exceeded 8°C for 27 minutes during Dubai transit.',
+        description: 'InsulinPen FlexiDose (BAT-MED-007) cold chain temperature exceeded 8°C for 27 minutes during Delhi transit.',
         severity: 'High',
         timestamp: '2026-03-05T14:30:00Z',
     },
     {
         alert_id: 'ALT-006',
         alert_type: 'Counterfeit Alert',
-        description: 'Organic Darjeeling Tea batch BAT-FOOD-004-SUS flagged as counterfeit. QR code cloned from legitimate batch.',
+        description: 'Azithromycin 500mg batch BAT-MED-SUS-001 flagged as counterfeit. QR code cloned from legitimate batch.',
         severity: 'Critical',
         timestamp: '2026-03-01T04:00:00Z',
     },
     {
         alert_id: 'ALT-007',
         alert_type: 'Delayed Shipment',
-        description: 'NovaPods Ultra (BAT-ELEC-003) shipment delayed 48+ hours at Dongguan warehouse. Customs clearance pending.',
+        description: 'Amoxicillin 250mg (BAT-MED-003) shipment delayed 48+ hours at Hyderabad warehouse. Clearance pending.',
         severity: 'Medium',
         timestamp: '2026-03-08T10:00:00Z',
     },
     {
         alert_id: 'ALT-008',
         alert_type: 'Low Inventory Warning',
-        description: 'Cold-Pressed Olive Oil warehouse stock at GlobalStore Warehousing is at 15% capacity.',
+        description: 'Cetirizine 10mg warehouse stock at MediStore Warehousing is at 15% capacity.',
         severity: 'Low',
         timestamp: '2026-03-06T11:30:00Z',
     },
     {
         alert_id: 'ALT-009',
         alert_type: 'Suspicious Transfer',
-        description: 'Unusual transfer velocity detected: Vitamin D3 Gummies batch moved through 3 checkpoints in under 2 hours.',
+        description: 'Unusual transfer velocity detected: Vitamin D3 Drops batch moved through 3 checkpoints in under 2 hours.',
         severity: 'Medium',
         timestamp: '2026-03-08T07:45:00Z',
     },
@@ -87,7 +87,7 @@ export const DEMO_KPI_METRICS = {
     counterfeitAlerts: 3,
     inventoryBatches: 16,
     totalTransfers: 25,
-    totalCompanies: 21,
+    totalCompanies: 18,
     avgTrustScore: 94.2,
     totalQrScans: 1_284,
 };
@@ -134,23 +134,23 @@ export const ANALYTICS_VERIFICATION_ACTIVITY = [
 
 /** Inventory distribution by category */
 export const ANALYTICS_INVENTORY_BY_CATEGORY = [
-    { category: 'Electronics', batches: 4, units: 18_500 },
-    { category: 'Pharmaceuticals', batches: 4, units: 24_000 },
-    { category: 'Food', batches: 4, units: 35_000 },
-    { category: 'Luxury Goods', batches: 2, units: 450 },
-    { category: 'Automotive Parts', batches: 2, units: 6_200 },
+    { category: 'Antibiotics', batches: 5, units: 30_000 },
+    { category: 'Analgesics', batches: 3, units: 18_500 },
+    { category: 'Antidiabetics', batches: 3, units: 12_000 },
+    { category: 'Cardiovascular', batches: 2, units: 8_200 },
+    { category: 'Supplements', batches: 3, units: 15_000 },
 ];
 
 /** Counterfeit detection events (last 30 days) */
 export const ANALYTICS_COUNTERFEIT_EVENTS = [
-    { date: '2026-02-10', events: 1, category: 'Food' },
+    { date: '2026-02-10', events: 1, category: 'Antibiotics' },
     { date: '2026-02-14', events: 0, category: null },
-    { date: '2026-02-18', events: 2, category: 'Electronics' },
-    { date: '2026-02-22', events: 1, category: 'Pharmaceuticals' },
+    { date: '2026-02-18', events: 2, category: 'Analgesics' },
+    { date: '2026-02-22', events: 1, category: 'Antidiabetics' },
     { date: '2026-02-26', events: 0, category: null },
-    { date: '2026-03-01', events: 3, category: 'Food' },
-    { date: '2026-03-05', events: 2, category: 'Electronics' },
-    { date: '2026-03-08', events: 1, category: 'Luxury Goods' },
+    { date: '2026-03-01', events: 3, category: 'Antibiotics' },
+    { date: '2026-03-05', events: 2, category: 'Cardiovascular' },
+    { date: '2026-03-08', events: 1, category: 'Supplements' },
 ];
 
 /** Monthly transfer trend (last 6 months) */
@@ -165,12 +165,12 @@ export const ANALYTICS_MONTHLY_TRANSFERS = [
 
 /** Top routes by volume */
 export const ANALYTICS_TOP_ROUTES = [
-    { route: 'Shenzhen → Mumbai', volume: 45, category: 'Electronics' },
-    { route: 'Hyderabad → Dubai', volume: 38, category: 'Pharmaceuticals' },
-    { route: 'Darjeeling → Mumbai', volume: 32, category: 'Food' },
-    { route: 'Stuttgart → Rotterdam', volume: 28, category: 'Automotive Parts' },
-    { route: 'Geneva → Rotterdam', volume: 15, category: 'Luxury Goods' },
-    { route: 'Mumbai → New Delhi', volume: 52, category: 'Mixed' },
-    { route: 'Rotterdam → Frankfurt', volume: 24, category: 'Mixed' },
-    { route: 'Dubai → Mumbai', volume: 31, category: 'Pharmaceuticals' },
+    { route: 'Mumbai → Delhi', volume: 52, category: 'Analgesics' },
+    { route: 'Hyderabad → Delhi', volume: 45, category: 'Antibiotics' },
+    { route: 'Hyderabad → Mumbai', volume: 38, category: 'Antibiotics' },
+    { route: 'Chennai → Bangalore', volume: 32, category: 'Cardiovascular' },
+    { route: 'Basel → Delhi', volume: 28, category: 'Antidiabetics' },
+    { route: 'Pune → Mumbai', volume: 24, category: 'Supplements' },
+    { route: 'Mumbai → Bangalore', volume: 21, category: 'Analgesics' },
+    { route: 'Delhi → Mumbai', volume: 31, category: 'Antibiotics' },
 ];

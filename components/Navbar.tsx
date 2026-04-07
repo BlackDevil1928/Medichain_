@@ -83,13 +83,13 @@ export function Navbar() {
                             <div className="absolute inset-0 bg-green-500/20 blur-xl group-hover:bg-green-500/30 transition-all rounded-full"></div>
                             <img
                                 src="/logo.png"
-                                alt="Veridion Logo"
+                                alt="MediChain Logo"
                                 className="w-12 h-12 relative z-10 transition-transform group-hover:scale-110 group-hover:rotate-6 duration-300"
                             />
                         </div>
                         <div>
                             <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400 bg-clip-text text-transparent">
-                                Veridion
+                                MediChain
                             </h1>
                             {userRole && (
                                 <p className="text-xs text-gray-400 font-medium">

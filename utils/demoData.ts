@@ -1,48 +1,48 @@
-// Demo data generator for Veridion platform
+// Demo data generator for MediChain platform
 import { db } from '@/lib/database';
 
 export const DEMO_PRODUCTS = [
     {
         company_id: 'c2000000-0000-0000-0000-000000000000',
-        product_name: 'Galaxy Pro Max X1',
-        product_category: 'Electronics',
-        description: 'Flagship smartphone with 6.8" AMOLED display',
-        sku: 'SKU-GP-X1-256',
+        product_name: 'Paracetamol 500mg',
+        product_category: 'Analgesic',
+        description: 'Paracetamol tablets 500mg, strip of 10 tablets',
+        sku: 'SKU-PCM-500',
     },
     {
         company_id: 'c2000000-0000-0000-0000-000000000000',
-        product_name: 'Organic Darjeeling Tea',
-        product_category: 'Food',
-        description: 'Premium first flush Darjeeling tea leaves, 500g pack',
-        sku: 'SKU-ODT-500',
+        product_name: 'Amoxicillin 250mg',
+        product_category: 'Antibiotic',
+        description: 'Amoxicillin capsules 250mg, strip of 15 capsules',
+        sku: 'SKU-AMX-250',
     }
 ];
 
 export const DEMO_BATCHES = [
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         manufacturer_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
         quantity: 5000,
         production_date: new Date('2024-11-01').toISOString(),
         expiry_date: new Date('2027-11-01').toISOString(),
-        origin_location: 'Shenzhen, China',
+        origin_location: 'Mumbai, India',
         status: 'DELIVERED' as const,
         trust_score: 98,
-        sku: 'SKU-GP-X1-256', // Helper field to find product id
+        sku: 'SKU-PCM-500', // Helper field to find product id
     },
     {
-        batch_id: 'VRD-FOOD-001',
+        batch_id: 'MED-AMX-001',
         manufacturer_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
         quantity: 10000,
         production_date: new Date('2024-08-01').toISOString(),
         expiry_date: new Date('2025-08-01').toISOString(),
-        origin_location: 'Darjeeling, India',
+        origin_location: 'Hyderabad, India',
         status: 'IN_TRANSIT' as const,
         trust_score: 88,
-        sku: 'SKU-ODT-500',
+        sku: 'SKU-AMX-250',
     },
     {
-        batch_id: 'VRD-FOOD-002-COUNTERFEIT',
+        batch_id: 'MED-AMX-002-COUNTERFEIT',
         manufacturer_address: '0xFAKE_MANUFACTURER',
         quantity: 5000,
         production_date: new Date('2024-08-01').toISOString(),
@@ -50,86 +50,86 @@ export const DEMO_BATCHES = [
         origin_location: 'Unknown Location',
         status: 'FLAGGED' as const,
         trust_score: 23,
-        sku: 'SKU-ODT-500',
+        sku: 'SKU-AMX-250',
     }
 ];
 
 export const DEMO_EVENTS = [
-    // Electronics Flow
+    // Paracetamol Flow
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         event_type: 'CREATED' as const,
         actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
-        actor_name: 'TechNova Solutions',
+        actor_name: 'PharmaCure Labs',
         stage: 'PRODUCER',
-        location: 'Shenzhen, China',
+        location: 'Mumbai, India',
         is_anomaly: false,
         metadata: { qa_passed: true },
     },
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         event_type: 'TRANSFERRED' as const,
         actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
-        actor_name: 'TechNova Solutions',
+        actor_name: 'PharmaCure Labs',
         stage: 'LOGISTICS',
-        location: 'Shenzhen Port',
+        location: 'Mumbai Warehouse',
         is_anomaly: false,
-        metadata: { container: 'C-1002', destination: 'Mumbai' },
+        metadata: { container: 'C-1002', destination: 'Delhi' },
     },
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         event_type: 'RECEIVED' as const,
         actor_address: '0x1111AAAA2222BBBB3333CCCC4444DDDD5555EEEE',
-        actor_name: 'SwiftMove Logistics',
+        actor_name: 'MediTrust Distributors',
         stage: 'LOGISTICS',
-        location: 'Mumbai Port',
+        location: 'Delhi Distribution Center',
         is_anomaly: false,
-        metadata: { condition: 'Good' },
+        metadata: { condition: 'Good', temperature: '25°C' },
     },
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         event_type: 'TRANSFERRED' as const,
         actor_address: '0x1111AAAA2222BBBB3333CCCC4444DDDD5555EEEE',
-        actor_name: 'SwiftMove Logistics',
+        actor_name: 'MediTrust Distributors',
         stage: 'VENDOR',
-        location: 'Mumbai Port',
+        location: 'Delhi Distribution Center',
         is_anomaly: false,
         metadata: { carrier: 'Local Trucking' },
     },
     {
-        batch_id: 'VRD-ELEC-001',
+        batch_id: 'MED-PCM-001',
         event_type: 'RECEIVED' as const,
         actor_address: '0x6666FFFF7777AAAA8888BBBB9999CCCC0000DDDD',
-        actor_name: 'GreenMart Retail',
+        actor_name: 'HealthPlus Pharmacy',
         stage: 'VENDOR',
-        location: 'Mumbai Store',
+        location: 'Delhi, Connaught Place',
         is_anomaly: false,
         metadata: { condition: 'Good' },
     },
-    // Food Flow
+    // Amoxicillin Flow
     {
-        batch_id: 'VRD-FOOD-001',
+        batch_id: 'MED-AMX-001',
         event_type: 'CREATED' as const,
         actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
-        actor_name: 'TechNova Agrotech',
+        actor_name: 'PharmaCure Labs',
         stage: 'PRODUCER',
-        location: 'Darjeeling, India',
+        location: 'Hyderabad, India',
         is_anomaly: false,
-        metadata: { organic_certified: true },
+        metadata: { fda_approved: true },
     },
     {
-        batch_id: 'VRD-FOOD-001',
+        batch_id: 'MED-AMX-001',
         event_type: 'TRANSFERRED' as const,
         actor_address: '0xA1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0',
-        actor_name: 'TechNova Agrotech',
+        actor_name: 'PharmaCure Labs',
         stage: 'LOGISTICS',
-        location: 'Darjeeling, India',
+        location: 'Hyderabad, India',
         is_anomaly: false,
         metadata: { temperature_controlled: true },
     },
     // Counterfeit Anomaly
     {
-        batch_id: 'VRD-FOOD-002-COUNTERFEIT',
+        batch_id: 'MED-AMX-002-COUNTERFEIT',
         event_type: 'SCANNED' as const,
         actor_address: '0xSCANNER01',
         actor_name: 'Unknown',
@@ -142,7 +142,7 @@ export const DEMO_EVENTS = [
 
 export async function seedDemoData() {
     try {
-        console.log('🌱 Seeding universal demo data...');
+        console.log('🌱 Seeding medicine demo data...');
 
         // 1. Create Products
         const productMap = new Map<string, string>(); // sku -> id
@@ -199,7 +199,7 @@ export async function seedDemoData() {
             }
         }
 
-        console.log('🎉 Universal Demo data seeded successfully!');
+        console.log('🎉 Medicine Demo data seeded successfully!');
         return { success: true };
     } catch (error: any) {
         console.error('❌ Error seeding demo data:', error);
@@ -208,17 +208,17 @@ export async function seedDemoData() {
 }
 
 export function isDemoMode() {
-    return typeof window !== 'undefined' && localStorage.getItem('veridion_demo_mode') === 'true';
+    return typeof window !== 'undefined' && localStorage.getItem('medichain_demo_mode') === 'true';
 }
 
 export function enableDemoMode() {
     if (typeof window !== 'undefined') {
-        localStorage.setItem('veridion_demo_mode', 'true');
+        localStorage.setItem('medichain_demo_mode', 'true');
     }
 }
 
 export function disableDemoMode() {
     if (typeof window !== 'undefined') {
-        localStorage.removeItem('veridion_demo_mode');
+        localStorage.removeItem('medichain_demo_mode');
     }
 }
